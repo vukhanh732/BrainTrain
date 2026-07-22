@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { GAMES } from "@/lib/games";
+import { createClient } from "@/lib/supabase/server";
 
 const PREMIUM_FEATURES = [
   {
@@ -29,11 +31,23 @@ const PREMIUM_FEATURES = [
   },
 ];
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // Logged-in users have no use for the marketing pitch — send them straight to their dashboard.
+  if (user) {
+    redirect("/dashboard");
+  }
+
   return (
     <div className="relative overflow-hidden bg-bg">
       <div className="mx-auto flex max-w-[1280px] items-center justify-between px-8 py-6">
-        <div className="font-display text-xl font-bold text-text">Brain Trainer</div>
+        <Link href="/" className="font-display text-xl font-bold text-text">
+          Brain Trainer
+        </Link>
         <div className="flex items-center gap-8">
           <a href="#games" className="text-sm font-semibold text-text-dim transition-colors hover:text-text">
             Games

@@ -30,14 +30,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     .toUpperCase();
 
   return (
-    <div className="min-h-screen bg-bg">
-      <div className="mx-auto flex max-w-[1180px] items-center justify-between px-8 py-5.5">
-        <Link href="/dashboard" className="font-display text-xl font-bold text-text">
+    <div className="relative min-h-screen overflow-hidden bg-bg">
+      <div className="pointer-events-none absolute -right-20 -top-24 h-85 w-85 rounded-full bg-maths opacity-15 blur-3xl" />
+      <div className="pointer-events-none absolute left-1/3 top-40 h-55 w-55 rounded-full bg-focus opacity-10 blur-3xl" />
+
+      <div className="relative mx-auto flex max-w-[1180px] items-center justify-between px-8 py-5.5">
+        <Link href="/" className="font-display text-xl font-bold text-text">
           Brain Trainer
         </Link>
         <div className="flex items-center gap-6.5">
           <Link href="/dashboard" className="text-[13.5px] font-bold text-text">
-            Home
+            Dashboard
           </Link>
           <form action={signOut}>
             <button
@@ -52,7 +55,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </div>
-      <main className="mx-auto max-w-[1180px] px-8 pb-24 pt-3">{children}</main>
+      <main className="relative mx-auto max-w-[1180px] px-8 pb-24 pt-3">{children}</main>
     </div>
   );
 }

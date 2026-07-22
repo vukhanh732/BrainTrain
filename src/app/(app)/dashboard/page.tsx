@@ -45,29 +45,30 @@ export default async function DashboardPage() {
   const isFree = plan === "free";
   const statsByGame = new Map((stats ?? []).map((s) => [s.game_id, s]));
   const hasAnyData = statsByGame.size > 0;
-  const greetingName = profile?.display_name ?? "there";
   const brainScore = profile?.brain_score ?? 0;
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-[26px] font-semibold text-text">
-            Welcome, {greetingName}
-          </h1>
-          <p className="mt-1 text-[13.5px] text-text-dim">
-            {hasAnyData
-              ? "Here's how your training is going."
-              : "Play your first game to start building your Brain Score."}
-          </p>
+      <div className="mb-9 flex flex-col gap-3">
+        <div className="inline-flex w-fit items-center gap-2 rounded-full border border-maths/40 bg-maths/15 px-3.5 py-1.5 text-xs font-bold text-maths">
+          <span className="h-1.5 w-1.5 rounded-full bg-maths" />
+          {isFree ? "FREE PLAN" : "PREMIUM"}
         </div>
+        <h1 className="font-display text-[34px] font-bold leading-tight text-text">
+          {profile?.display_name ? `Welcome back, ${profile.display_name}` : "Welcome back!"}
+        </h1>
+        <p className="text-[15px] text-text-dim">
+          {hasAnyData
+            ? "Here's how your training is going."
+            : "Play your first game to start building your Brain Score."}
+        </p>
       </div>
 
-      <div className="mb-5 grid grid-cols-1 gap-5 sm:grid-cols-[260px_1fr]">
-        <div className="flex flex-col items-center justify-center gap-2.5 rounded-[22px] bg-surface p-6.5">
+      <div className="mb-6 grid grid-cols-1 gap-5 sm:grid-cols-[280px_1fr]">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-[24px] border border-maths/20 bg-surface p-7">
           <div className="relative flex items-center justify-center">
-            <ProgressRing value={hasAnyData ? brainScore / 1000 : 0} colorVar="var(--color-maths)" size={120} />
-            <div className="absolute font-sans text-[34px] font-extrabold tabular-nums text-text">
+            <ProgressRing value={hasAnyData ? brainScore / 1000 : 0} colorVar="var(--color-maths)" size={132} />
+            <div className="absolute font-sans text-[38px] font-extrabold tabular-nums text-text">
               {hasAnyData ? Math.round(brainScore) : "—"}
             </div>
           </div>
@@ -79,15 +80,17 @@ export default async function DashboardPage() {
             const stat = statsByGame.get(game.id);
             const playable = game.route !== null;
             const tile = (
-              <div
-                className={`flex h-full flex-col items-center rounded-[18px] border border-transparent bg-surface px-3 py-4.5 text-center transition-transform ${
-                  playable ? "hover:-translate-y-1" : "opacity-50"
-                }`}
-              >
-                <ProgressRing value={stat ? Math.min(1, stat.best_score / 100) : 0} colorVar={game.colorVar} />
-                <div className="mt-2.5 font-display text-[13.5px] font-semibold text-text">
-                  {game.name}
+              <div className="flex h-full flex-col items-center rounded-[18px] bg-surface px-3 py-5.5 text-center transition-transform hover:-translate-y-1">
+                <div className="relative flex items-center justify-center">
+                  {stat && <ProgressRing value={Math.min(1, stat.best_score / 100)} colorVar={game.colorVar} size={56} />}
+                  <div
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl text-lg font-extrabold text-[#1a1a1a] ${stat ? "absolute" : ""}`}
+                    style={{ background: game.colorVar }}
+                  >
+                    {game.glyph}
+                  </div>
                 </div>
+                <div className="mt-3 font-display text-[13.5px] font-semibold text-text">{game.name}</div>
                 <div className="mt-0.5 text-[11px] text-text-faint">
                   {!playable
                     ? "Coming soon"
@@ -109,16 +112,16 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-4.5 sm:grid-cols-2">
-        <div className="flex items-center gap-4 rounded-[20px] bg-surface p-5.5 grayscale opacity-70">
+        <div className="flex items-center gap-4 rounded-[20px] bg-surface p-5.5">
           <div
-            className="h-5.5 w-5.5 rounded-[10px_10px_10px_2px] bg-white/30"
+            className="h-5.5 w-5.5 shrink-0 rounded-[10px_10px_10px_2px] bg-white/25"
             style={{ transform: "rotate(-8deg)" }}
           />
           <div className="flex-1">
             <div className="text-[17px] font-extrabold text-text">Streak locked</div>
             <div className="text-xs text-text-dim">Play daily to build a streak</div>
           </div>
-          <div className="grayscale-0 rounded-[20px] bg-gradient-to-br from-premium-from to-premium-to px-2.5 py-1 text-[10px] font-bold text-[#3a1c00]">
+          <div className="rounded-[20px] bg-gradient-to-br from-premium-from to-premium-to px-2.5 py-1 text-[10px] font-bold text-[#3a1c00]">
             PRO
           </div>
         </div>
