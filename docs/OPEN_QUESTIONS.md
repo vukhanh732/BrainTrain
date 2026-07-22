@@ -8,6 +8,11 @@ Nothing below is final; correct any of it and I'll adjust the code.
 
 - **Stripe/Resend can come later** — confirmed. Steps 1-4 (auth, all 5 free games, leaderboard)
   need zero billing code. Stripe is step 5, Resend is step 8, per your own build order.
+- **Supabase project exists**, with the new publishable/secret key format (not the legacy
+  anon/service_role keys, which Supabase is retiring). These are functional drop-in replacements
+  — the SDK treats keys as opaque strings, no code logic changes — so `src/lib/supabase/*.ts`
+  now reads `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` instead of
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY`/`SUPABASE_SERVICE_ROLE_KEY`. See `docs/SETUP.md`.
 
 ## Cannot fully verify without your input
 
@@ -26,27 +31,19 @@ Nothing below is final; correct any of it and I'll adjust the code.
 
 ## Still open — needs your input when you're back
 
-1. **Supabase project**: do you have one created yet? I'm scaffolding auth code against
-   `process.env.NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` /
-   `SUPABASE_SERVICE_ROLE_KEY`, and writing the schema as SQL migration files under
-   `supabase/migrations/`. Until you give me a real project's URL/keys (or run the migrations
-   yourself via `supabase db push` / the SQL editor), I can build and type-check everything but
-   can't actually exercise sign-up/login or hit the DB. Let me know when a project exists and
-   I'll wire up `.env.local` and do an end-to-end smoke test.
-
-2. **Google OAuth**: needs a Google Cloud OAuth client (client ID/secret) registered in the
+1. **Google OAuth**: needs a Google Cloud OAuth client (client ID/secret) registered in the
    Supabase Auth provider settings, with the Supabase callback URL added to the Google Console's
    authorized redirect URIs. I'll document the exact steps in `SETUP.md`, but I can't create the
    Google Cloud credentials for you.
 
-3. **Brain Score formula** (implemented in `src/lib/scoring.ts`, unit-tested): each played
+2. **Brain Score formula** (implemented in `src/lib/scoring.ts`, unit-tested): each played
    category's score = `accuracy * 700 + (difficulty_level / 5) * 300`, giving a 0-1000 range that
    rewards both correctness and how far the user has ramped up. Brain Score = the mean of that
    across only the categories the user has actually played (an unplayed game doesn't drag the
    average down to 0 — friendlier for new users, per your build-order emphasis on sensible empty
    states). Recomputed and cached on `user_profiles.brain_score` after every session.
 
-4. **Difficulty ramp thresholds**: the spec's "N correct in a row / 2 wrong in a row" language
+3. **Difficulty ramp thresholds**: the spec's "N correct in a row / 2 wrong in a row" language
    describes Quick Fire's real-time in-round ramp specifically; for the general cross-session
    adaptive-difficulty mechanic (item 6, applies to all 5 games — "adjusts starting difficulty on
    next play based on last performance"), I implemented `nextDifficultyLevel()` in
@@ -54,30 +51,30 @@ Nothing below is final; correct any of it and I'll adjust the code.
    <60% levels down, else holds — same rule for every game for now, levels 1-5. Quick Fire's own
    in-round ramp (once built) is a separate, additional mechanic layered on top of this.
 
-5. **Streak freeze refill**: "1 per week" — implemented in `src/lib/streaks.ts` (unit-tested) as
+4. **Streak freeze refill**: "1 per week" — implemented in `src/lib/streaks.ts` (unit-tested) as
    a rolling 7-day window from whenever it last refilled (`freezes_reset_on`), not a fixed
    Monday reset — refills to 1 (not cumulative) the first time a play is recorded on/after that
    date. Auto-consumed the first time exactly one day is missed, rather than requiring manual
    activation.
 
-6. **Leaderboard "This Week" window**: assuming ISO week (Monday-Sunday), computed in UTC for
+5. **Leaderboard "This Week" window**: assuming ISO week (Monday-Sunday), computed in UTC for
    the cached ranking job/query rather than per-user timezone (per-user-timezone leaderboards
    don't rank consistently against each other). All-Time has no window.
 
-7. **Testing approach**: no framework specified. Planning Vitest for unit tests (scoring,
+6. **Testing approach**: no framework specified. Planning Vitest for unit tests (scoring,
    difficulty adaptation, streak logic, insights math — all pure functions, high value to test)
    and Playwright for a small number of critical-path e2e tests (sign up → play a game → see
    score on dashboard; upgrade flow once Stripe exists). Will not chase 100% coverage — focus on
    the logic that's easy to get subtly wrong (scoring, streak edge cases, timezone handling).
 
-8. **Package manager**: using npm (matches your Vercel/Supabase-default-friendly setup, no
+7. **Package manager**: using npm (matches your Vercel/Supabase-default-friendly setup, no
    reason to introduce pnpm/yarn unless you prefer one).
 
-9. **Recall Sprint free-tier starting sequence length**: spec gives free users "fixed 60s
+8. **Recall Sprint free-tier starting sequence length**: spec gives free users "fixed 60s
    memorize window" but doesn't state a starting length. Defaulting to 4 items, ramping per the
    adaptive difficulty rule above.
 
-10. **Timezone source for email reminders / streak day boundaries**: using the timezone the user
+9. **Timezone source for email reminders / streak day boundaries**: using the timezone the user
     selects in notification settings (stored per-user) for reminder timing and streak
     day-boundary calculation, defaulting to browser-detected timezone at signup. Falls back to
     UTC if never set.

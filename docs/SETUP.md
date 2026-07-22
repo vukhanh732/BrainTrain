@@ -6,13 +6,15 @@ checklist for turning it into something that actually runs against real services
 ## 1. Supabase (needed to run auth/DB locally at all)
 
 1. Create a project at https://supabase.com/dashboard (free tier is fine for dev).
-2. Project Settings -> API: copy the **Project URL**, **anon public key**, and
-   **service_role key** (keep the service role key server-side only, never in a `NEXT_PUBLIC_*`
-   var).
+2. Project Settings -> API Keys: use the **API Keys** tab (publishable/secret), not the
+   "Legacy API Keys" tab (anon/service_role — being retired). Copy the **Project URL**, the
+   **publishable key** (`sb_publishable_...`), and the **secret key** (`sb_secret_...`, keep this
+   server-side only, never in a `NEXT_PUBLIC_*` var — it has the same elevated access the old
+   service_role key had).
 3. Copy `.env.local.example` to `.env.local` and fill in:
    - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+   - `SUPABASE_SECRET_KEY`
 4. Run the SQL migrations against your project: either
    `supabase link --project-ref <ref> && supabase db push` (if you install the Supabase CLI), or
    paste each file in `supabase/migrations/` into the Supabase Dashboard's SQL Editor, in filename

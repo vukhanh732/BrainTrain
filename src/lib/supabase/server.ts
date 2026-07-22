@@ -12,7 +12,7 @@ export async function createClient() {
 
   return createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
       cookies: {
         getAll() {
@@ -33,14 +33,14 @@ export async function createClient() {
 }
 
 /**
- * Admin client using the service role key — bypasses Row Level Security.
+ * Admin client using the secret key — bypasses Row Level Security.
  * Server-only: never import this from client components. Used for webhook handlers, scheduled
  * functions, and cross-user operations (leaderboard aggregation, daily quest selection).
  */
 export function createAdminClient() {
   return createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    process.env.SUPABASE_SECRET_KEY!,
     {
       cookies: {
         getAll() {
