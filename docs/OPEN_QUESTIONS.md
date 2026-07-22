@@ -14,20 +14,24 @@ Nothing below is final; correct any of it and I'll adjust the code.
   now reads `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` instead of
   `NEXT_PUBLIC_SUPABASE_ANON_KEY`/`SUPABASE_SERVICE_ROLE_KEY`. See `docs/SETUP.md`.
 
-## Cannot fully verify without your input
+## Verified against your real Supabase project (2026-07-22)
 
-- **Live gameplay end-to-end**: `create-next-app` installed Next.js **16.2.11** (satisfies your
-  "14+"), which renamed `middleware.ts` → `proxy.ts` (same job: session refresh + route
-  protection, now nodejs-runtime only, no edge) — handled in `src/proxy.ts` /
-  `src/lib/supabase/proxy.ts`. I verified: typecheck, lint, and `next build` all pass; the dev
-  server correctly redirects unauthenticated requests away from `/dashboard` and
-  `/games/go-no-go`; the landing/login/signup pages render. I could **not** verify the actual
-  Go/No-Go play loop against a real database (sign up → play a round → session saved → dashboard
-  reflects best/last score → streak updated) because no real Supabase project is connected yet —
-  only placeholder env vars. The pure logic behind that flow (scoring, difficulty adaptation,
-  streak date math) has unit tests (`npm test`, 24 passing), but the Supabase read/write path
-  itself is unverified. Once you hand me a real Supabase URL/keys (see docs/SETUP.md), I'll do a
-  full smoke test through the browser before calling this step done.
+- **Live gameplay end-to-end**: ran a headless-browser smoke test (Playwright) against `npm run
+  dev` wired to your actual project — log in → dashboard empty state → play a full 30s Go/No-Go
+  round → results screen → back to dashboard showing updated stats. Confirmed by querying the DB
+  directly afterward: `game_sessions` got the row (score 12, accuracy 0.8636), `user_stats`
+  upserted correctly (best/last score, difficulty level, last_accuracy), `user_streaks` updated
+  (current_streak: 1, freezes_reset_on: +7 days), and `user_profiles.brain_score` recomputed to
+  665 — which matches `categoryScore(0.8636, 1)` exactly, so the formula in `src/lib/scoring.ts`
+  is confirmed correct end-to-end, not just in unit tests. Zero console errors. Used the Admin
+  API (secret key) to create a pre-confirmed test user rather than real sign-up, since Supabase's
+  default project has a low confirmation-email rate limit that a real signup flow would hit
+  immediately in testing — this doesn't touch the sign-up code path itself, which is unverified
+  by this particular test (worth trying a real sign-up once, whenever convenient). Test user and
+  all its rows (cascade-deleted cleanly) were removed afterward.
+- `create-next-app` installed Next.js **16.2.11** (satisfies your "14+"), which renamed
+  `middleware.ts` → `proxy.ts` (same job: session refresh + route protection, now
+  nodejs-runtime only, no edge) — handled in `src/proxy.ts` / `src/lib/supabase/proxy.ts`.
 
 ## Still open — needs your input when you're back
 

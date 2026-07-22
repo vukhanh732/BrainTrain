@@ -31,17 +31,17 @@ Editor.
 ## Testing
 
 `npm test` runs Vitest against the pure logic (Brain Score normalization, adaptive difficulty,
-streak date math) — the parts riskiest to get subtly wrong and the only parts testable without a
-live Supabase project. The actual gameplay → save → dashboard round trip for Go/No-Go is
-implemented but not yet verified end-to-end; see docs/OPEN_QUESTIONS.md.
+streak date math). The gameplay → save → dashboard round trip for Go/No-Go has also been
+verified end-to-end against a real Supabase project via a headless-browser smoke test — see
+docs/OPEN_QUESTIONS.md for what exactly was checked.
 
 ## Status
 
 Build proceeding through the step order in the original spec:
 
 1. ✅ Project scaffold + Supabase auth + protected routes + empty dashboard shell
-2. ⏳ Database schema done; Go/No-Go implemented end-to-end but unverified against a real
-   Supabase project (docs/OPEN_QUESTIONS.md) — this is the checkpoint you asked to review
+2. ✅ Database schema + Go/No-Go working end-to-end, verified against a real Supabase project
+   — this was the checkpoint you asked to review
 3. Remaining four free games
 4. Leaderboard
 5. Stripe (checkpoint — review before continuing)
