@@ -7,6 +7,8 @@ export interface GameDef {
   tagline: string;
   colorVar: string;
   glyph: string;
+  /** Route to the playable game, or null while it's still being built (see README status). */
+  route: string | null;
 }
 
 /** Canonical registry of the 5 games — single source of truth for names/colors/routes. */
@@ -18,6 +20,7 @@ export const GAMES: GameDef[] = [
     tagline: "Fast arithmetic under the clock.",
     colorVar: "var(--color-maths)",
     glyph: "×",
+    route: null,
   },
   {
     id: "recall_sprint",
@@ -26,6 +29,7 @@ export const GAMES: GameDef[] = [
     tagline: "Recall sequences before they fade.",
     colorVar: "var(--color-memory)",
     glyph: "❖",
+    route: null,
   },
   {
     id: "stroop_test",
@@ -34,6 +38,7 @@ export const GAMES: GameDef[] = [
     tagline: "Ignore the noise, name the color.",
     colorVar: "var(--color-focus)",
     glyph: "◎",
+    route: null,
   },
   {
     id: "matrix_puzzle",
@@ -42,6 +47,7 @@ export const GAMES: GameDef[] = [
     tagline: "Spot the rule, complete the grid.",
     colorVar: "var(--color-pattern)",
     glyph: "▦",
+    route: null,
   },
   {
     id: "go_no_go",
@@ -50,6 +56,7 @@ export const GAMES: GameDef[] = [
     tagline: "Tap fast, skip the decoys.",
     colorVar: "var(--color-reaction)",
     glyph: "●",
+    route: "/games/go-no-go",
   },
 ];
 

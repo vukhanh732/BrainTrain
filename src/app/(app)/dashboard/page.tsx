@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getSubscriptionStatus } from "@/lib/subscription";
 import { GAMES } from "@/lib/games";
@@ -34,7 +35,10 @@ export default async function DashboardPage() {
 
   const [{ data: profile }, { data: stats }, plan] = await Promise.all([
     supabase.from("user_profiles").select("display_name, brain_score").eq("user_id", user.id).maybeSingle(),
-    supabase.from("user_stats").select("game_id, best_score, difficulty_level").eq("user_id", user.id),
+    supabase
+      .from("user_stats")
+      .select("game_id, best_score, last_score, difficulty_level")
+      .eq("user_id", user.id),
     getSubscriptionStatus(user.id),
   ]);
 
@@ -73,20 +77,32 @@ export default async function DashboardPage() {
         <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-5">
           {GAMES.map((game) => {
             const stat = statsByGame.get(game.id);
-            return (
+            const playable = game.route !== null;
+            const tile = (
               <div
-                key={game.id}
-                className="flex flex-col items-center rounded-[18px] border border-transparent bg-surface px-3 py-4.5 text-center transition-transform hover:-translate-y-1"
-                style={{ borderColor: "transparent" }}
+                className={`flex h-full flex-col items-center rounded-[18px] border border-transparent bg-surface px-3 py-4.5 text-center transition-transform ${
+                  playable ? "hover:-translate-y-1" : "opacity-50"
+                }`}
               >
                 <ProgressRing value={stat ? Math.min(1, stat.best_score / 100) : 0} colorVar={game.colorVar} />
                 <div className="mt-2.5 font-display text-[13.5px] font-semibold text-text">
                   {game.name}
                 </div>
                 <div className="mt-0.5 text-[11px] text-text-faint">
-                  {stat ? `Level ${stat.difficulty_level}` : "Not played yet"}
+                  {!playable
+                    ? "Coming soon"
+                    : stat
+                      ? `Best ${stat.best_score} · Last ${stat.last_score ?? "—"}`
+                      : "Not played yet"}
                 </div>
               </div>
+            );
+            return playable ? (
+              <Link key={game.id} href={game.route!}>
+                {tile}
+              </Link>
+            ) : (
+              <div key={game.id}>{tile}</div>
             );
           })}
         </div>

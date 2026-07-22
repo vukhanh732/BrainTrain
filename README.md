@@ -28,12 +28,20 @@ SQL migrations live in `supabase/migrations/`, applied in filename order. Either
 `supabase link && supabase db push` (Supabase CLI) or paste each file into the Dashboard's SQL
 Editor.
 
+## Testing
+
+`npm test` runs Vitest against the pure logic (Brain Score normalization, adaptive difficulty,
+streak date math) — the parts riskiest to get subtly wrong and the only parts testable without a
+live Supabase project. The actual gameplay → save → dashboard round trip for Go/No-Go is
+implemented but not yet verified end-to-end; see docs/OPEN_QUESTIONS.md.
+
 ## Status
 
 Build proceeding through the step order in the original spec:
 
 1. ✅ Project scaffold + Supabase auth + protected routes + empty dashboard shell
-2. ⏳ Database schema + first working free game (Go/No-Go) end-to-end
+2. ⏳ Database schema done; Go/No-Go implemented end-to-end but unverified against a real
+   Supabase project (docs/OPEN_QUESTIONS.md) — this is the checkpoint you asked to review
 3. Remaining four free games
 4. Leaderboard
 5. Stripe (checkpoint — review before continuing)

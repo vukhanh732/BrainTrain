@@ -37,7 +37,11 @@ create table if not exists public.user_stats (
     game_id in ('quick_fire', 'recall_sprint', 'stroop_test', 'matrix_puzzle', 'go_no_go')
   ),
   best_score integer not null default 0,
+  last_score integer,
   difficulty_level integer not null default 1,
+  -- Accuracy of the most recent session for this game (0-1). Feeds the Brain Score normalization
+  -- (see src/lib/scoring.ts) without re-querying game_sessions on every dashboard load.
+  last_accuracy numeric,
   updated_at timestamptz not null default now(),
   primary key (user_id, game_id)
 );

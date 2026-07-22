@@ -101,14 +101,18 @@ export interface Database {
           user_id: string;
           game_id: GameId;
           best_score: number;
+          last_score: number | null;
           difficulty_level: number;
+          last_accuracy: number | null;
           updated_at: string;
         };
         Insert: {
           user_id: string;
           game_id: GameId;
           best_score?: number;
+          last_score?: number | null;
           difficulty_level?: number;
+          last_accuracy?: number | null;
           updated_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["user_stats"]["Insert"]>;
