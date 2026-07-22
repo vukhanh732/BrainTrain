@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#12111A;font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:oklch(72% 0.17 35);text-decoration:none}
+</style>
+</helmet>
+
+<div style="min-height:100vh;background:#12111A">
+  <div style="max-width:720px;margin:0 auto;padding:22px 32px;display:flex;align-items:center;justify-content:space-between">
+    <div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;color:#F7F5FA">Brain Trainer</div>
+    <div style="width:34px;height:34px;border-radius:50%;background:oklch(72% 0.17 35);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#241000">AX</div>
+  </div>
+
+  <div style="max-width:720px;margin:0 auto;padding:12px 32px 100px">
+    <div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px;color:#F7F5FA;margin-bottom:6px">Leaderboard</div>
+    <div style="font-size:13.5px;color:rgba(247,245,250,0.5);margin-bottom:24px">Free forever — every player, every rank.</div>
+
+    <sc-if value="{{ showOptIn }}" hint-placeholder-val="{{ true }}">
+      <div style="background:#1E1B2C;border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;margin-bottom:24px">
+        <div style="font-size:13px;color:rgba(247,245,250,0.7)">Set a display name and enable visibility to show up on the leaderboard.</div>
+        <div style="display:flex;gap:8px">
+          <div onClick="{{ dismissOptIn }}" style="font-size:12.5px;font-weight:600;color:rgba(247,245,250,0.4);cursor:pointer;padding:9px 6px">Dismiss</div>
+          <div onClick="{{ dismissOptIn }}" style="background:oklch(72% 0.17 35);color:#241000;font-weight:700;font-size:12.5px;padding:9px 16px;border-radius:10px;cursor:pointer;white-space:nowrap">Set up now</div>
+        </div>
+      </div>
+    </sc-if>
+
+    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+      <sc-for list="{{ boards }}" as="b" hint-placeholder-count="6">
+        <div onClick="{{ b.select }}" style="{{ b.style }}">{{ b.name }}</div>
+      </sc-for>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;margin-bottom:20px">
+      <div style="display:flex;background:#1E1B2C;border-radius:12px;padding:3px;font-size:12px">
+        <div onClick="{{ setWeek }}" style="{{ weekStyle }}">This Week</div>
+        <div onClick="{{ setAllTime }}" style="{{ allTimeStyle }}">All-Time</div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <sc-for list="{{ topRows }}" as="row" hint-placeholder-count="8">
+        <div style="{{ row.style }}">
+          <div style="{{ row.rankStyle }}">{{ row.rank }}</div>
+          <div style="{{ row.avatarStyle }}">{{ row.initials }}</div>
+          <div style="flex:1;font-weight:600;font-size:14px;color:#F7F5FA">{{ row.name }}</div>
+          <div style="font-weight:800;font-size:15px;color:#F7F5FA;font-variant-numeric:tabular-nums">{{ row.score }}</div>
+        </div>
+      </sc-for>
+      <div style="text-align:center;color:rgba(247,245,250,0.3);font-size:13px;padding:6px 0">⋯</div>
+      <div style="{{ youRow.style }}">
+        <div style="{{ youRow.rankStyle }}">{{ youRow.rank }}</div>
+        <div style="{{ youRow.avatarStyle }}">{{ youRow.initials }}</div>
+        <div style="flex:1;font-weight:700;font-size:14px;color:#F7F5FA">{{ youRow.name }}</div>
+        <div style="font-weight:800;font-size:15px;color:#F7F5FA;font-variant-numeric:tabular-nums">{{ youRow.score }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { board: 'overall', period: 'week', optInDismissed: false };
+
+  rowStyle(highlight) {
+    return {
+      display: 'flex', alignItems: 'center', gap: '14px', borderRadius: '14px', padding: '11px 16px',
+      background: highlight ? 'linear-gradient(135deg,rgba(255,215,106,0.16),rgba(255,157,77,0.1))' : '#1E1B2C',
+      border: highlight ? '1.5px solid #FFD76A' : '1px solid transparent'
+    };
+  }
+
+  renderVals() {
+    const s = this.state;
+    const boardDefs = [
+      { key: 'overall', name: 'Overall', color: '#F7F5FA', textColor: '#12111A' },
+      { key: 'maths', name: 'Mental Maths', color: 'oklch(72% 0.17 35)', textColor: '#241000' },
+      { key: 'memory', name: 'Memory', color: 'oklch(72% 0.15 165)', textColor: '#00251d' },
+      { key: 'focus', name: 'Focus', color: 'oklch(70% 0.17 290)', textColor: '#1c0033' },
+      { key: 'pattern', name: 'Pattern Recog.', color: 'oklch(72% 0.18 350)', textColor: '#340016' },
+      { key: 'reaction', name: 'Reaction', color: 'oklch(72% 0.14 230)', textColor: '#001d33' }
+    ];
+    const boards = boardDefs.map(b => ({
+      name: b.name,
+      select: () => this.setState({ board: b.key }),
+      style: {
+        padding: '8px 14px', borderRadius: '10px', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer',
+        background: s.board === b.key ? b.color : '#1E1B2C',
+        color: s.board === b.key ? b.textColor : 'rgba(247,245,250,0.55)'
+      }
+    }));
+
+    const isWeek = s.period === 'week';
+    const periodTabBase = { padding: '7px 14px', borderRadius: '9px', fontWeight: 700, cursor: 'pointer' };
+    const weekStyle = { ...periodTabBase, background: isWeek ? '#F7F5FA' : 'transparent', color: isWeek ? '#12111A' : 'rgba(247,245,250,0.5)' };
+    const allTimeStyle = { ...periodTabBase, background: !isWeek ? '#F7F5FA' : 'transparent', color: !isWeek ? '#12111A' : 'rgba(247,245,250,0.5)' };
+
+    const names = ['Aria K.', 'Devon P.', 'Mika S.', 'Toma R.', 'Wren L.', 'Kaia N.', 'Bram O.', 'Iris V.'];
+    const scores = [3214, 2980, 2887, 2650, 2504, 2310, 2199, 2088];
+    const colorCycle = ['oklch(72% 0.17 35)', 'oklch(72% 0.15 165)', 'oklch(70% 0.17 290)', 'oklch(72% 0.18 350)', 'oklch(72% 0.14 230)'];
+    const topRows = names.map((n, i) => ({
+      rank: i + 1, name: n, score: scores[i].toLocaleString(),
+      initials: n.split(' ').map(w => w[0]).join(''),
+      style: this.rowStyle(false),
+      rankStyle: { fontWeight: 800, fontSize: '14px', color: i === 0 ? '#FFD76A' : 'rgba(247,245,250,0.5)', width: '22px' },
+      avatarStyle: { width: '34px', height: '34px', borderRadius: '50%', background: colorCycle[i % colorCycle.length], display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', color: '#1a1a1a' }
+    }));
+
+    const youRow = {
+      rank: 47, name: 'You', score: '1,842', initials: 'YO',
+      style: this.rowStyle(true),
+      rankStyle: { fontWeight: 800, fontSize: '14px', color: '#FFD76A', width: '22px' },
+      avatarStyle: { width: '34px', height: '34px', borderRadius: '50%', background: 'oklch(72% 0.17 35)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px', color: '#241000' }
+    };
+
+    return {
+      boards, topRows, youRow,
+      showOptIn: !s.optInDismissed,
+      dismissOptIn: () => this.setState({ optInDismissed: true }),
+      setWeek: () => this.setState({ period: 'week' }),
+      setAllTime: () => this.setState({ period: 'alltime' }),
+      weekStyle, allTimeStyle
+    };
+  }
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+import { createClient } from "@/lib/supabase/server";
+import { getSubscriptionStatus } from "@/lib/subscription";
+import { GAMES } from "@/lib/games";
+
+function ProgressRing({ value, colorVar, size = 44 }: { value: number; colorVar: string; size?: number }) {
+  const radius = 42;
+  const circumference = 2 * Math.PI * radius;
+  const dash = Math.max(0, Math.min(1, value)) * circumference;
+
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r={radius} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10" />
+      <circle
+        cx="50"
+        cy="50"
+        r={radius}
+        fill="none"
+        stroke={colorVar}
+        strokeWidth="10"
+        strokeLinecap="round"
+        strokeDasharray={`${dash} ${circumference}`}
+        transform="rotate(-90 50 50)"
+      />
+    </svg>
+  );
+}
+
+export default async function DashboardPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const [{ data: profile }, { data: stats }, plan] = await Promise.all([
+    supabase.from("user_profiles").select("display_name, brain_score").eq("user_id", user.id).maybeSingle(),
+    supabase.from("user_stats").select("game_id, best_score, difficulty_level").eq("user_id", user.id),
+    getSubscriptionStatus(user.id),
+  ]);
+
+  const isFree = plan === "free";
+  const statsByGame = new Map((stats ?? []).map((s) => [s.game_id, s]));
+  const hasAnyData = statsByGame.size > 0;
+  const greetingName = profile?.display_name ?? "there";
+  const brainScore = profile?.brain_score ?? 0;
+
+  return (
+    <div>
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h1 className="font-display text-[26px] font-semibold text-text">
+            Welcome, {greetingName}
+          </h1>
+          <p className="mt-1 text-[13.5px] text-text-dim">
+            {hasAnyData
+              ? "Here's how your training is going."
+              : "Play your first game to start building your Brain Score."}
+          </p>
+        </div>
+      </div>
+
+      <div className="mb-5 grid grid-cols-1 gap-5 sm:grid-cols-[260px_1fr]">
+        <div className="flex flex-col items-center justify-center gap-2.5 rounded-[22px] bg-surface p-6.5">
+          <div className="relative flex items-center justify-center">
+            <ProgressRing value={hasAnyData ? brainScore / 1000 : 0} colorVar="var(--color-maths)" size={120} />
+            <div className="absolute font-sans text-[34px] font-extrabold tabular-nums text-text">
+              {hasAnyData ? Math.round(brainScore) : "—"}
+            </div>
+          </div>
+          <div className="text-[12.5px] font-bold tracking-wide text-text-dim">BRAIN SCORE</div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-5">
+          {GAMES.map((game) => {
+            const stat = statsByGame.get(game.id);
+            return (
+              <div
+                key={game.id}
+                className="flex flex-col items-center rounded-[18px] border border-transparent bg-surface px-3 py-4.5 text-center transition-transform hover:-translate-y-1"
+                style={{ borderColor: "transparent" }}
+              >
+                <ProgressRing value={stat ? Math.min(1, stat.best_score / 100) : 0} colorVar={game.colorVar} />
+                <div className="mt-2.5 font-display text-[13.5px] font-semibold text-text">
+                  {game.name}
+                </div>
+                <div className="mt-0.5 text-[11px] text-text-faint">
+                  {stat ? `Level ${stat.difficulty_level}` : "Not played yet"}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4.5 sm:grid-cols-2">
+        <div className="flex items-center gap-4 rounded-[20px] bg-surface p-5.5 grayscale opacity-70">
+          <div
+            className="h-5.5 w-5.5 rounded-[10px_10px_10px_2px] bg-white/30"
+            style={{ transform: "rotate(-8deg)" }}
+          />
+          <div className="flex-1">
+            <div className="text-[17px] font-extrabold text-text">Streak locked</div>
+            <div className="text-xs text-text-dim">Play daily to build a streak</div>
+          </div>
+          <div className="grayscale-0 rounded-[20px] bg-gradient-to-br from-premium-from to-premium-to px-2.5 py-1 text-[10px] font-bold text-[#3a1c00]">
+            PRO
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-[20px] bg-surface p-5.5">
+          <div className="opacity-50 blur-[6px]">
+            <div className="mb-1.5 font-display text-[15px] font-semibold text-text">
+              Your best time of day
+            </div>
+            <div className="text-[13px] text-text-dim">Accuracy peaks in the evening</div>
+          </div>
+          <div className="absolute inset-0 flex items-center justify-center bg-black/35 px-5">
+            <div className="text-center">
+              <div className="mb-2.5 font-display text-sm font-semibold text-text">
+                Unlock insights
+              </div>
+              <div className="rounded-[20px] bg-gradient-to-br from-premium-from to-premium-to px-4.5 py-2 text-xs font-bold text-[#3a1c00]">
+                Unlock Premium
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {isFree && (
+        <p className="mt-6 text-center text-xs text-text-faint">
+          All 5 games are free forever. Premium adds streaks, daily quests, custom settings, and
+          on-demand insights.
+        </p>
+      )}
+    </div>
+  );
+}

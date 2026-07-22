@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#12111A;font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:oklch(72% 0.17 35);text-decoration:none}
+  a:hover{color:oklch(78% 0.17 35)}
+  @keyframes bt-float{0%,100%{transform:translateY(0) translateX(0)}50%{transform:translateY(-18px) translateX(12px)}}
+</style>
+</helmet>
+
+<div style="min-height:100vh;background:#12111A;position:relative;overflow:hidden">
+  <div style="position:absolute;top:-80px;left:50%;transform:translateX(-50%);width:500px;height:280px;border-radius:50%;background:linear-gradient(135deg,#FFD76A,#FF9D4D);opacity:0.1;filter:blur(30px);animation:bt-float 10s ease-in-out infinite;pointer-events:none"></div>
+
+  <div style="max-width:1180px;margin:0 auto;padding:24px 32px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1">
+    <div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;color:#F7F5FA">Brain Trainer</div>
+    <div style="font-size:13.5px;font-weight:600;color:rgba(247,245,250,0.5);cursor:pointer">← Back to dashboard</div>
+  </div>
+
+  <div style="max-width:720px;margin:0 auto;padding:24px 32px 40px;text-align:center;position:relative;z-index:1">
+    <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#FFD76A;margin-bottom:14px">SIMPLE PRICING</div>
+    <div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:38px;color:#F7F5FA;margin-bottom:12px">One plan. Every extra.</div>
+    <div style="font-size:15px;color:rgba(247,245,250,0.55);margin-bottom:32px">All 5 games and the leaderboard are free forever — no matter what you choose below.</div>
+
+    <div style="display:inline-flex;background:#1E1B2C;border-radius:14px;padding:4px;margin-bottom:36px">
+      <div onClick="{{ setMonthly }}" style="{{ monthlyStyle }}">Monthly</div>
+      <div onClick="{{ setAnnual }}" style="{{ annualStyle }}">Annual <span style="color:oklch(72% 0.15 165);font-weight:700">· save 30%</span></div>
+    </div>
+  </div>
+
+  <div style="max-width:420px;margin:0 auto 64px;padding:0 32px;position:relative;z-index:1">
+    <div style="background:linear-gradient(160deg,#1E1B2C,#262239);border:1.5px solid #FFD76A;border-radius:26px;padding:36px;text-align:center;position:relative;overflow:hidden">
+      <div style="background:linear-gradient(135deg,#FFD76A,#FF9D4D);color:#3a1c00;font-weight:700;font-size:11px;padding:5px 12px;border-radius:20px;display:inline-block;margin-bottom:18px">PREMIUM</div>
+      <div style="display:flex;align-items:baseline;justify-content:center;gap:6px;margin-bottom:6px">
+        <div style="font-family:'Inter',sans-serif;font-weight:800;font-size:44px;color:#F7F5FA">{{ price }}</div>
+        <div style="font-size:14px;color:rgba(247,245,250,0.5)">/mo</div>
+      </div>
+      <div style="font-size:12.5px;color:rgba(247,245,250,0.45);margin-bottom:28px">{{ billNote }}</div>
+
+      <div style="display:flex;flex-direction:column;gap:12px;text-align:left;margin-bottom:28px">
+        <sc-for list="{{ features }}" as="f" hint-placeholder-count="5">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="width:18px;height:18px;border-radius:50%;background:oklch(72% 0.15 165);flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#00251d">✓</div>
+            <div style="font-size:13.5px;color:#F7F5FA">{{ f }}</div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="background:linear-gradient(135deg,#FFD76A,#FF9D4D);color:#3a1c00;font-weight:700;font-size:15px;padding:15px 0;border-radius:14px;cursor:pointer;transition:transform 0.18s,box-shadow 0.18s" style-hover="transform:translateY(-2px) scale(1.02);box-shadow:0 12px 26px rgba(255,157,77,0.45)">Continue to Checkout</div>
+      <div style="font-size:11px;color:rgba(247,245,250,0.35);margin-top:12px">Secure checkout via Stripe · Cancel anytime</div>
+    </div>
+  </div>
+
+  <!-- COMPARISON TABLE -->
+  <div style="max-width:720px;margin:0 auto;padding:0 32px 100px;position:relative;z-index:1">
+    <div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px;color:#F7F5FA;margin-bottom:20px;text-align:center">Free vs Premium</div>
+    <div style="background:#1E1B2C;border-radius:20px;overflow:hidden">
+      <div style="display:grid;grid-template-columns:1fr 90px 90px;padding:16px 24px;border-bottom:1px solid rgba(255,255,255,0.08)">
+        <div style="font-size:12px;font-weight:700;color:rgba(247,245,250,0.4)">FEATURE</div>
+        <div style="font-size:12px;font-weight:700;color:rgba(247,245,250,0.4);text-align:center">FREE</div>
+        <div style="font-size:12px;font-weight:700;color:#FFD76A;text-align:center">PREMIUM</div>
+      </div>
+      <sc-for list="{{ rows }}" as="r" hint-placeholder-count="7">
+        <div style="display:grid;grid-template-columns:1fr 90px 90px;align-items:center;padding:14px 24px;border-bottom:1px solid rgba(255,255,255,0.05)">
+          <div style="font-size:13.5px;color:#F7F5FA">{{ r.label }}</div>
+          <div style="display:flex;justify-content:center"><span style="{{ r.freeMark.style }}">{{ r.freeMark.content }}</span></div>
+          <div style="text-align:center;font-size:15px;color:#FFD76A">✓</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { billing: 'annual' };
+
+  renderVals() {
+    const isAnnual = this.state.billing === 'annual';
+    const tabBase = { padding: '9px 18px', borderRadius: '10px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Inter,sans-serif' };
+    const monthlyStyle = { ...tabBase, background: !isAnnual ? '#F7F5FA' : 'transparent', color: !isAnnual ? '#12111A' : 'rgba(247,245,250,0.55)' };
+    const annualStyle = { ...tabBase, background: isAnnual ? '#F7F5FA' : 'transparent', color: isAnnual ? '#12111A' : 'rgba(247,245,250,0.55)' };
+
+    const rowDefs = [
+      { label: 'All 5 games, unlimited play', free: true },
+      { label: 'Global & category leaderboards', free: true },
+      { label: 'Game customization', free: false },
+      { label: 'Streaks & freezes', free: false },
+      { label: 'Daily challenge', free: false },
+      { label: 'Email reminders', free: false },
+      { label: 'On-demand insights', free: false }
+    ];
+    const rows = rowDefs.map(r => ({
+      label: r.label,
+      freeMark: {
+        content: r.free ? '✓' : '—',
+        style: { fontSize: '15px', fontWeight: 700, color: r.free ? 'oklch(72% 0.15 165)' : 'rgba(247,245,250,0.25)' }
+      }
+    }));
+
+    return {
+      setMonthly: () => this.setState({ billing: 'monthly' }),
+      setAnnual: () => this.setState({ billing: 'annual' }),
+      monthlyStyle, annualStyle,
+      price: isAnnual ? '$4.92' : '$6.99',
+      billNote: isAnnual ? 'Billed $59/year' : 'Billed monthly · cancel anytime',
+      features: ['Game customization for all 5 games', 'Streaks with freeze protection', 'Daily challenge with live progress', 'Email reminders at your preferred time', 'On-demand insights for any time range'],
+      rows
+    };
+  }
+}
+
+</script>
+</body>
+</html>

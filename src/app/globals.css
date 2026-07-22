@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+:root {
+  --color-bg: #12111a;
+  --color-surface: #1e1b2c;
+  --color-surface-raised: #262239;
+  --color-text: #f7f5fa;
+  --color-text-dim: rgb(247 245 250 / 0.55);
+  --color-text-faint: rgb(247 245 250 / 0.4);
+
+  /* One accent per game category, shared lightness & chroma (see design/Brain Trainer - Design System.dc.html) */
+  --color-maths: oklch(72% 0.17 35);
+  --color-memory: oklch(72% 0.15 165);
+  --color-focus: oklch(70% 0.17 290);
+  --color-pattern: oklch(72% 0.18 350);
+  --color-reaction: oklch(72% 0.14 230);
+
+  --color-premium-from: #ffd76a;
+  --color-premium-to: #ff9d4d;
+  --color-danger: oklch(64% 0.19 22);
+}
+
+@theme inline {
+  --color-bg: var(--color-bg);
+  --color-surface: var(--color-surface);
+  --color-surface-raised: var(--color-surface-raised);
+  --color-text: var(--color-text);
+  --color-text-dim: var(--color-text-dim);
+  --color-text-faint: var(--color-text-faint);
+  --color-maths: var(--color-maths);
+  --color-memory: var(--color-memory);
+  --color-focus: var(--color-focus);
+  --color-pattern: var(--color-pattern);
+  --color-reaction: var(--color-reaction);
+  --color-premium-from: var(--color-premium-from);
+  --color-premium-to: var(--color-premium-to);
+  --color-danger: var(--color-danger);
+  --font-display: var(--font-fredoka);
+  --font-sans: var(--font-inter);
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+input::placeholder {
+  color: rgb(247 245 250 / 0.32);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

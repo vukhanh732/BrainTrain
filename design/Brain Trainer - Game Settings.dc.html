@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#12111A;font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:oklch(72% 0.17 35);text-decoration:none}
+</style>
+</helmet>
+
+<div style="min-height:100vh;background:#12111A">
+  <div style="max-width:820px;margin:0 auto;padding:24px 32px 12px">
+    <div style="font-size:13.5px;font-weight:600;color:rgba(247,245,250,0.5);cursor:pointer;margin-bottom:20px">← Account</div>
+    <div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:30px;color:#F7F5FA;margin-bottom:8px">Game Settings</div>
+    <div style="font-size:14px;color:rgba(247,245,250,0.55);margin-bottom:32px">Editable any time — changes apply starting your next round.</div>
+  </div>
+
+  <div style="max-width:820px;margin:0 auto;padding:0 32px 100px;display:flex;flex-direction:column;gap:12px">
+    <sc-for list="{{ games }}" as="g" hint-placeholder-count="5">
+      <div style="background:#1E1B2C;border-radius:20px;overflow:hidden">
+        <div onClick="{{ g.toggle }}" style="display:flex;align-items:center;gap:16px;padding:20px 22px;cursor:pointer">
+          <div style="{{ g.badgeStyle }}">{{ g.glyph }}</div>
+          <div style="flex:1">
+            <div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:16px;color:#F7F5FA;margin-bottom:3px">{{ g.name }}</div>
+            <div style="font-size:12.5px;color:rgba(247,245,250,0.5)">{{ g.summary }}</div>
+          </div>
+          <div style="{{ g.chevronStyle }}">⌄</div>
+        </div>
+
+        <sc-if value="{{ g.isOpen }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:0 22px 24px;display:flex;flex-direction:column;gap:20px;border-top:1px solid rgba(255,255,255,0.06);padding-top:20px">
+
+            <div>
+              <div style="font-size:12px;color:rgba(247,245,250,0.45);margin-bottom:10px">{{ g.opt1Label }}</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <sc-for list="{{ g.opt1 }}" as="o" hint-placeholder-count="4">
+                  <div onClick="{{ o.select }}" style="{{ o.style }}">{{ o.label }}</div>
+                </sc-for>
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size:12px;color:rgba(247,245,250,0.45);margin-bottom:10px">{{ g.opt2Label }}</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <sc-for list="{{ g.opt2 }}" as="o2" hint-placeholder-count="5">
+                  <div onClick="{{ o2.select }}" style="{{ o2.style }}">{{ o2.label }}</div>
+                </sc-for>
+              </div>
+            </div>
+
+            <sc-if value="{{ g.hasOpt3 }}" hint-placeholder-val="{{ false }}">
+              <div>
+                <div style="font-size:12px;color:rgba(247,245,250,0.45);margin-bottom:10px">{{ g.opt3Label }}</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <sc-for list="{{ g.opt3 }}" as="o3" hint-placeholder-count="3">
+                    <div onClick="{{ o3.select }}" style="{{ o3.style }}">{{ o3.label }}</div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06)">
+              <div>
+                <div style="font-size:13.5px;font-weight:600;color:#F7F5FA">Save as default</div>
+                <div style="font-size:11.5px;color:rgba(247,245,250,0.45)">Use these settings every time you play {{ g.name }}</div>
+              </div>
+              <div onClick="{{ g.toggleDefault }}" style="{{ g.toggleTrackStyle }}"><div style="{{ g.toggleKnobStyle }}"></div></div>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-for>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = {
+    open: 0,
+    quickfire: { op: 4, tier: 2, len: 1 },
+    recall: { content: 0, memtime: 1, tier: 0 },
+    stroop: { len: 1, mode: 0 },
+    matrix: { type: 3, tier: 2 },
+    gonogo: { ratio: 1, speed: 1 },
+    defaults: { quickfire: true, recall: false, stroop: true, matrix: false, gonogo: true }
+  };
+
+  chipStyle(active, color, textColor) {
+    return {
+      padding: '9px 14px', borderRadius: '10px', fontSize: '13px', fontWeight: 600, cursor: 'pointer',
+      fontFamily: 'Inter,sans-serif',
+      background: active ? color : '#262239',
+      color: active ? textColor : 'rgba(247,245,250,0.6)'
+    };
+  }
+
+  renderVals() {
+    const s = this.state;
+    const mk = (list, activeIdx, color, textColor, onSelect) => list.map((label, i) => ({
+      label, select: () => onSelect(i), style: this.chipStyle(i === activeIdx, color, textColor)
+    }));
+
+    const defs = [
+      {
+        key: 'quickfire', name: 'Quick Fire', glyph: '×', color: 'oklch(72% 0.17 35)', textColor: '#241000',
+        opt1Label: 'Operations', opt1: mk(['+', '−', '×', '÷', 'Mixed'], s.quickfire.op, 'oklch(72% 0.17 35)', '#241000', i => this.setState(st => ({ quickfire: { ...st.quickfire, op: i } }))),
+        opt2Label: 'Difficulty', opt2: mk(['Warm Up', 'Easy', 'Medium', 'Hard', 'Expert'], s.quickfire.tier, 'oklch(72% 0.17 35)', '#241000', i => this.setState(st => ({ quickfire: { ...st.quickfire, tier: i } }))),
+        opt3Label: 'Round length', opt3: mk(['30s', '60s', '90s'], s.quickfire.len, 'oklch(72% 0.17 35)', '#241000', i => this.setState(st => ({ quickfire: { ...st.quickfire, len: i } }))),
+        summary: ['+', '−', '×', '÷', 'Mixed'][s.quickfire.op] + ' · ' + ['Warm Up', 'Easy', 'Medium', 'Hard', 'Expert'][s.quickfire.tier] + ' · ' + ['30s', '60s', '90s'][s.quickfire.len]
+      },
+      {
+        key: 'recall', name: 'Recall Sprint', glyph: '❖', color: 'oklch(72% 0.15 165)', textColor: '#00251d',
+        opt1Label: 'Content type', opt1: mk(['Numbers', 'Words', 'Images', 'Card order'], s.recall.content, 'oklch(72% 0.15 165)', '#00251d', i => this.setState(st => ({ recall: { ...st.recall, content: i } }))),
+        opt2Label: 'Memorize time', opt2: mk(['3s', '5s', '8s', '12s'], s.recall.memtime, 'oklch(72% 0.15 165)', '#00251d', i => this.setState(st => ({ recall: { ...st.recall, memtime: i } }))),
+        opt3Label: 'Starting difficulty', opt3: mk(['Warm Up', 'Easy', 'Medium', 'Hard', 'Expert'], s.recall.tier, 'oklch(72% 0.15 165)', '#00251d', i => this.setState(st => ({ recall: { ...st.recall, tier: i } }))),
+        summary: ['Numbers', 'Words', 'Images', 'Card order'][s.recall.content] + ' · ' + ['3s', '5s', '8s', '12s'][s.recall.memtime] + ' memorize · ' + ['Warm Up', 'Easy', 'Medium', 'Hard', 'Expert'][s.recall.tier]
+      },
+      {
+        key: 'stroop', name: 'Stroop Test', glyph: '◎', color: 'oklch(70% 0.17 290)', textColor: '#1c0033',
+        opt1Label: 'Round length', opt1: mk(['30s', '60s', '90s'], s.stroop.len, 'oklch(70% 0.17 290)', '#1c0033', i => this.setState(st => ({ stroop: { ...st.stroop, len: i } }))),
+        opt2Label: 'Mode', opt2: mk(['Classic', 'Speed'], s.stroop.mode, 'oklch(70% 0.17 290)', '#1c0033', i => this.setState(st => ({ stroop: { ...st.stroop, mode: i } }))),
+        opt3Label: '', opt3: [],
+        summary: ['30s', '60s', '90s'][s.stroop.len] + ' · ' + ['Classic', 'Speed'][s.stroop.mode] + ' mode'
+      },
+      {
+        key: 'matrix', name: 'Matrix Puzzle', glyph: '▦', color: 'oklch(72% 0.18 350)', textColor: '#340016',
+        opt1Label: 'Puzzle types', opt1: mk(['Sequence', 'Odd one out', 'Rotation', 'Mixed'], s.matrix.type, 'oklch(72% 0.18 350)', '#340016', i => this.setState(st => ({ matrix: { ...st.matrix, type: i } }))),
+        opt2Label: 'Difficulty', opt2: mk(['Warm Up', 'Easy', 'Medium', 'Hard', 'Expert'], s.matrix.tier, 'oklch(72% 0.18 350)', '#340016', i => this.setState(st => ({ matrix: { ...st.matrix, tier: i } }))),
+        opt3Label: '', opt3: [],
+        summary: ['Sequence', 'Odd one out', 'Rotation', 'Mixed'][s.matrix.type] + ' · ' + ['Warm Up', 'Easy', 'Medium', 'Hard', 'Expert'][s.matrix.tier]
+      },
+      {
+        key: 'gonogo', name: 'Go/No-Go', glyph: '●', color: 'oklch(72% 0.14 230)', textColor: '#001d33',
+        opt1Label: 'Target ratio', opt1: mk(['50/50', '70/30', '85/15'], s.gonogo.ratio, 'oklch(72% 0.14 230)', '#001d33', i => this.setState(st => ({ gonogo: { ...st.gonogo, ratio: i } }))),
+        opt2Label: 'Speed', opt2: mk(['Slow', 'Medium', 'Fast'], s.gonogo.speed, 'oklch(72% 0.14 230)', '#001d33', i => this.setState(st => ({ gonogo: { ...st.gonogo, speed: i } }))),
+        opt3Label: '', opt3: [],
+        summary: ['50/50', '70/30', '85/15'][s.gonogo.ratio] + ' ratio · ' + ['Slow', 'Medium', 'Fast'][s.gonogo.speed] + ' speed'
+      }
+    ];
+
+    const games = defs.map((d, i) => {
+      const isOpen = s.open === i;
+      const isDefault = s.defaults[d.key];
+      return {
+        ...d, isOpen, hasOpt3: d.opt3.length > 0,
+        toggle: () => this.setState({ open: isOpen ? -1 : i }),
+        badgeStyle: { width: '46px', height: '46px', borderRadius: '13px', background: d.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '19px', color: d.textColor, flex: 'none' },
+        chevronStyle: { color: 'rgba(247,245,250,0.4)', fontSize: '18px', transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' },
+        toggleDefault: () => this.setState(st => ({ defaults: { ...st.defaults, [d.key]: !st.defaults[d.key] } })),
+        toggleTrackStyle: { width: '48px', height: '28px', borderRadius: '16px', padding: '3px', cursor: 'pointer', background: isDefault ? 'oklch(72% 0.15 165)' : 'rgba(255,255,255,0.12)', transition: 'background 0.2s' },
+        toggleKnobStyle: { width: '22px', height: '22px', borderRadius: '50%', background: '#fff', transition: 'transform 0.2s', transform: isDefault ? 'translateX(20px)' : 'translateX(0)' }
+      };
+    });
+
+    return { games };
+  }
+}
+
+</script>
+</body>
+</html>

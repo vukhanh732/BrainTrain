@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#12111A;font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:oklch(72% 0.17 35);text-decoration:none}
+</style>
+</helmet>
+
+<div style="min-height:100vh;background:#12111A">
+  <div style="max-width:1180px;margin:0 auto;padding:22px 32px;display:flex;align-items:center;justify-content:space-between">
+    <div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:20px;color:#F7F5FA">Brain Trainer</div>
+    <div style="display:flex;align-items:center;gap:26px">
+      <div style="font-size:13.5px;font-weight:600;color:rgba(247,245,250,0.5);cursor:pointer;transition:color 0.15s" style-hover="color:#F7F5FA">Home</div>
+      <div style="font-size:13.5px;font-weight:600;color:rgba(247,245,250,0.5);cursor:pointer;transition:color 0.15s" style-hover="color:#F7F5FA">Leaderboard</div>
+      <div style="font-size:13.5px;font-weight:700;color:#F7F5FA;cursor:pointer">Insights</div>
+      <div style="width:34px;height:34px;border-radius:50%;background:oklch(72% 0.17 35);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#241000;cursor:pointer">AX</div>
+    </div>
+  </div>
+
+  <div style="max-width:1180px;margin:0 auto;padding:12px 32px 100px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:32px">
+      <div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px;color:#F7F5FA">Stats &amp; Insights</div>
+      <div style="display:flex;background:#1E1B2C;border-radius:12px;padding:3px;font-size:12px">
+        <div onClick="{{ setFree }}" style="{{ freeTabStyle }}">Preview: Free</div>
+        <div onClick="{{ setPremium }}" style="{{ premiumTabStyle }}">Preview: Premium</div>
+      </div>
+    </div>
+
+    <div style="font-size:12px;font-weight:700;letter-spacing:0.06em;color:rgba(247,245,250,0.4);margin-bottom:16px">PERFORMANCE OVER TIME · ALL-TIME BESTS</div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:44px">
+      <sc-for list="{{ categories }}" as="cat" hint-placeholder-count="5">
+        <div style="background:#1E1B2C;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px">
+          <div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:13.5px;color:#F7F5FA">{{ cat.name }}</div>
+          <div style="display:flex;align-items:flex-end;gap:4px;height:64px">
+            <sc-for list="{{ cat.bars }}" as="b" hint-placeholder-count="7">
+              <div style="{{ b.style }}"></div>
+            </sc-for>
+          </div>
+          <div style="font-size:11px;color:rgba(247,245,250,0.4)">Best: <span style="color:#F7F5FA;font-weight:700">{{ cat.best }}</span></div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div style="font-size:12px;font-weight:700;letter-spacing:0.06em;color:#FFD76A">ON-DEMAND INSIGHTS</div>
+      <sc-if value="{{ isPremium }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;background:#1E1B2C;border-radius:12px;padding:3px;font-size:11.5px">
+          <sc-for list="{{ ranges }}" as="r" hint-placeholder-count="5">
+            <div onClick="{{ r.select }}" style="{{ r.style }}">{{ r.label }}</div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{ isPremium }}" hint-placeholder-val="{{ true }}">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px">
+        <div style="background:#1E1B2C;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:11px;font-weight:700;color:oklch(72% 0.17 35);letter-spacing:0.03em">BEST CATEGORY</div>
+          <div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:19px;color:#F7F5FA">{{ insight.bestCategory }}</div>
+          <div style="font-size:12.5px;color:rgba(247,245,250,0.5)">{{ insight.bestCategorySub }}</div>
+        </div>
+        <div style="background:#1E1B2C;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:11px;font-weight:700;color:oklch(72% 0.15 165);letter-spacing:0.03em">BIGGEST IMPROVEMENT</div>
+          <div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:19px;color:#F7F5FA">{{ insight.improvement }}</div>
+          <div style="font-size:12.5px;color:rgba(247,245,250,0.5)">{{ insight.improvementSub }}</div>
+        </div>
+        <div style="background:#1E1B2C;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:11px;font-weight:700;color:oklch(70% 0.17 290);letter-spacing:0.03em">BEST TIME OF DAY</div>
+          <div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:19px;color:#F7F5FA">{{ insight.timeOfDay }}</div>
+          <div style="font-size:12.5px;color:rgba(247,245,250,0.5)">{{ insight.timeOfDaySub }}</div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ !isPremium }}" hint-placeholder-val="{{ false }}">
+      <div style="position:relative;border-radius:20px;overflow:hidden">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;filter:blur(6px);opacity:0.45">
+          <div style="background:#1E1B2C;border-radius:20px;padding:24px;height:98px"></div>
+          <div style="background:#1E1B2C;border-radius:20px;padding:24px;height:98px"></div>
+          <div style="background:#1E1B2C;border-radius:20px;padding:24px;height:98px"></div>
+        </div>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:14px;background:rgba(18,17,26,0.4)">
+          <div style="background:linear-gradient(135deg,#FFD76A,#FF9D4D);color:#3a1c00;font-weight:700;font-size:10px;padding:4px 9px;border-radius:20px">PRO</div>
+          <div style="font-size:13.5px;color:rgba(247,245,250,0.65)">Insights on any time range are a Premium feature</div>
+          <div style="background:linear-gradient(135deg,#FFD76A,#FF9D4D);color:#3a1c00;font-weight:700;font-size:13px;padding:10px 18px;border-radius:12px;cursor:pointer;transition:transform 0.18s" style-hover="transform:scale(1.05)">Unlock Premium</div>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { plan: 'premium', range: 'week' };
+
+  renderVals() {
+    const s = this.state;
+    const isPremium = s.plan === 'premium';
+    const planTabBase = { padding: '7px 13px', borderRadius: '9px', fontWeight: 700, cursor: 'pointer' };
+    const freeTabStyle = { ...planTabBase, background: !isPremium ? '#F7F5FA' : 'transparent', color: !isPremium ? '#12111A' : 'rgba(247,245,250,0.5)' };
+    const premiumTabStyle = { ...planTabBase, background: isPremium ? '#F7F5FA' : 'transparent', color: isPremium ? '#12111A' : 'rgba(247,245,250,0.5)' };
+
+    const catDefs = [
+      { name: 'Mental Maths', color: 'oklch(72% 0.17 35)', best: '42 pts', h: [30, 45, 38, 60, 50, 70, 64] },
+      { name: 'Memory', color: 'oklch(72% 0.15 165)', best: '9 items', h: [40, 35, 55, 45, 60, 58, 72] },
+      { name: 'Focus', color: 'oklch(70% 0.17 290)', best: '96% acc.', h: [50, 60, 55, 68, 62, 75, 80] },
+      { name: 'Pattern Recog.', color: 'oklch(72% 0.18 350)', best: '23 solved', h: [35, 42, 40, 52, 48, 60, 66] },
+      { name: 'Reaction', color: 'oklch(72% 0.14 230)', best: '287ms', h: [45, 50, 62, 58, 70, 66, 78] }
+    ];
+    const categories = catDefs.map(c => ({
+      name: c.name, best: c.best,
+      bars: c.h.map(h => ({ style: { width: '10px', height: h + '%', borderRadius: '3px 3px 0 0', background: c.color } }))
+    }));
+
+    const rangeDefs = ['today', 'week', 'month', 'alltime', 'custom'];
+    const rangeLabels = { today: 'Today', week: 'This Week', month: 'This Month', alltime: 'All-Time', custom: 'Custom' };
+    const ranges = rangeDefs.map(k => ({
+      label: rangeLabels[k], select: () => this.setState({ range: k }),
+      style: { padding: '7px 12px', borderRadius: '8px', fontWeight: 700, cursor: 'pointer', background: s.range === k ? '#F7F5FA' : 'transparent', color: s.range === k ? '#12111A' : 'rgba(247,245,250,0.5)' }
+    }));
+
+    const insightData = {
+      today: { bestCategory: 'Reaction', bestCategorySub: 'Fastest average today', improvement: 'Focus +5%', improvementSub: 'Vs. yesterday', timeOfDay: 'Morning', timeOfDaySub: 'Your only session so far' },
+      week: { bestCategory: 'Mental Maths', bestCategorySub: 'Highest average score', improvement: 'Reaction +12%', improvementSub: 'Faster than last week', timeOfDay: 'Evening', timeOfDaySub: 'Accuracy 9% higher after 6pm' },
+      month: { bestCategory: 'Reaction', bestCategorySub: 'Most personal bests set', improvement: 'Memory +18%', improvementSub: 'Longer sequences recalled', timeOfDay: 'Evening', timeOfDaySub: 'Accuracy 12% higher after 6pm' },
+      alltime: { bestCategory: 'Mental Maths', bestCategorySub: 'Your strongest category overall', improvement: 'Pattern Recognition +24%', improvementSub: 'Since you started', timeOfDay: 'Evening', timeOfDaySub: 'Consistently your best window' },
+      custom: { bestCategory: 'Focus', bestCategorySub: 'Jun 1 – Jun 30', improvement: 'Reaction +9%', improvementSub: 'Vs. previous period', timeOfDay: 'Morning', timeOfDaySub: 'Slightly ahead of evenings' }
+    };
+
+    return {
+      isPremium, freeTabStyle, premiumTabStyle,
+      setFree: () => this.setState({ plan: 'free' }),
+      setPremium: () => this.setState({ plan: 'premium' }),
+      categories, ranges,
+      insight: insightData[s.range]
+    };
+  }
+}
+
+</script>
+</body>
+</html>

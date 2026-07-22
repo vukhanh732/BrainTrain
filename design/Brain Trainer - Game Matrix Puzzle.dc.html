@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#0e0d14;font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased}
+  @keyframes bt-pop{0%{transform:scale(0.4) rotate(-6deg);opacity:0}55%{transform:scale(1.08) rotate(2deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+</style>
+</helmet>
+
+<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:40px 20px;gap:20px">
+
+  <div style="display:flex;background:#1E1B2C;border-radius:12px;padding:3px;font-size:12px">
+    <sc-for list="{{ screens }}" as="sc" hint-placeholder-count="3">
+      <div onClick="{{ sc.select }}" style="{{ sc.style }}">{{ sc.label }}</div>
+    </sc-for>
+  </div>
+
+  <div style="width:420px;min-height:720px;background:#1E1B2C;border-radius:32px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,0.4);display:flex;flex-direction:column;position:relative">
+
+    <sc-if value="{{ isPre }}" hint-placeholder-val="{{ true }}">
+      <div style="flex:1;display:flex;flex-direction:column;padding:28px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:40px">
+          <div style="font-size:20px;color:rgba(247,245,250,0.6);cursor:pointer">←</div>
+          <div style="width:36px;height:36px;border-radius:10px;background:#262239;display:flex;align-items:center;justify-content:center;font-size:15px;color:rgba(247,245,250,0.6);cursor:pointer">⚙</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;text-align:center;flex:1;justify-content:center;gap:16px">
+          <div style="width:68px;height:68px;border-radius:20px;background:oklch(72% 0.18 350);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:28px;color:#340016">▦</div>
+          <div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px;color:#F7F5FA">Matrix Puzzle</div>
+          <div style="font-size:13.5px;color:rgba(247,245,250,0.5);max-width:280px;line-height:1.5">Spot the rule in the grid, then pick the piece that completes it.</div>
+          <div style="display:flex;gap:10px;margin-top:8px">
+            <div style="background:#262239;border-radius:12px;padding:10px 16px;text-align:center"><div style="font-size:11px;color:rgba(247,245,250,0.4)">Personal Best</div><div style="font-weight:800;font-size:17px;color:#F7F5FA">21 solved</div></div>
+            <div style="background:#262239;border-radius:12px;padding:10px 16px;text-align:center"><div style="font-size:11px;color:rgba(247,245,250,0.4)">Difficulty</div><div style="font-weight:800;font-size:17px;color:#F7F5FA">Medium</div></div>
+          </div>
+        </div>
+        <div onClick="{{ startGame }}" style="background:oklch(72% 0.18 350);color:#340016;font-weight:700;font-size:16px;padding:16px 0;border-radius:14px;text-align:center;cursor:pointer;transition:transform 0.18s" style-hover="transform:translateY(-2px) scale(1.02)">Start</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isPlay }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;display:flex;flex-direction:column">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:22px 24px">
+          <div style="font-size:18px;color:rgba(247,245,250,0.5);cursor:pointer">✕</div>
+          <div style="position:relative;width:52px;height:52px">
+            <svg width="52" height="52" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="10"/><circle cx="50" cy="50" r="42" fill="none" stroke="oklch(72% 0.18 350)" stroke-width="10" stroke-linecap="round" stroke-dasharray="200 264" transform="rotate(-90 50 50)"/></svg>
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#F7F5FA">45</div>
+          </div>
+          <div style="font-weight:800;font-size:16px;color:#F7F5FA">Score {{ score }}</div>
+        </div>
+
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px">
+          <div style="display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:8px">
+            <sc-for list="{{ gridCells }}" as="cell" hint-placeholder-count="9">
+              <div style="{{ cell.wrapStyle }}">
+                <sc-if value="{{ cell.isMissing }}" hint-placeholder-val="{{ false }}"><div style="font-size:22px;color:rgba(247,245,250,0.4);font-weight:800">?</div></sc-if>
+                <sc-if value="{{ cell.isFilled }}" hint-placeholder-val="{{ true }}"><div style="{{ cell.shapeStyle }}"></div></sc-if>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="display:flex;gap:14px">
+            <sc-for list="{{ choices }}" as="ch" hint-placeholder-count="4">
+              <div onClick="{{ ch.press }}" style="{{ ch.wrapStyle }}">
+                <div style="{{ ch.shapeStyle }}"></div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div style="padding-bottom:28px"></div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isResults }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px;text-align:center;gap:14px">
+        <div style="width:76px;height:76px;border-radius:50%;background:oklch(72% 0.18 350);display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:32px;color:#340016;animation:bt-pop 0.5s cubic-bezier(.2,1.4,.4,1)">★</div>
+        <div style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px;color:#F7F5FA">Round complete</div>
+        <div style="font-weight:800;font-size:44px;color:#F7F5FA;font-variant-numeric:tabular-nums">23 solved</div>
+        <div style="display:flex;gap:10px;margin:10px 0 6px">
+          <div style="background:#262239;border-radius:12px;padding:10px 18px;text-align:center"><div style="font-size:11px;color:rgba(247,245,250,0.4)">Accuracy</div><div style="font-weight:800;font-size:16px;color:#F7F5FA">88%</div></div>
+          <div style="background:#262239;border-radius:12px;padding:10px 18px;text-align:center"><div style="font-size:11px;color:rgba(247,245,250,0.4)">Vs. best</div><div style="font-weight:800;font-size:16px;color:#F7F5FA">+2</div></div>
+        </div>
+        <div style="display:flex;gap:10px;width:100%;margin-top:8px">
+          <div style="flex:1;background:transparent;border:2px solid rgba(247,245,250,0.2);color:#F7F5FA;font-weight:700;font-size:14px;padding:13px 0;border-radius:12px;text-align:center;cursor:pointer">Play again</div>
+          <div style="flex:1;background:oklch(72% 0.18 350);color:#340016;font-weight:700;font-size:14px;padding:13px 0;border-radius:12px;text-align:center;cursor:pointer">Next game</div>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { screen: 'pre', score: 6, picked: -1 };
+
+  renderVals() {
+    const s = this.state;
+    const tabBase = { padding: '8px 15px', borderRadius: '9px', fontWeight: 700, cursor: 'pointer' };
+    const mkTab = (key, label) => ({
+      label, select: () => this.setState({ screen: key }),
+      style: { ...tabBase, background: s.screen === key ? '#F7F5FA' : 'transparent', color: s.screen === key ? '#12111A' : 'rgba(247,245,250,0.5)' }
+    });
+    const screens = [mkTab('pre', 'Pre-round'), mkTab('play', 'Playing'), mkTab('results', 'Results')];
+
+    const rotations = [0, 45, 90, 45, 90, 135, 90, 135, null];
+    const gridCells = rotations.map((r, i) => ({
+      isMissing: r === null, isFilled: r !== null,
+      wrapStyle: { width: '64px', height: '64px', borderRadius: '12px', background: '#262239', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+      shapeStyle: { width: '26px', height: '26px', borderRadius: '5px', background: 'oklch(72% 0.18 350)', transform: 'rotate(' + r + 'deg)' }
+    }));
+
+    const choiceRotations = [180, 0, 225, 90];
+    const choices = choiceRotations.map((r, i) => ({
+      press: () => this.setState({ picked: i, score: s.score + (r === 180 ? 1 : 0) }),
+      wrapStyle: {
+        width: '58px', height: '58px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+        background: s.picked === i ? 'oklch(72% 0.18 350 / 0.25)' : '#262239', border: s.picked === i ? '2px solid oklch(72% 0.18 350)' : '2px solid transparent'
+      },
+      shapeStyle: { width: '24px', height: '24px', borderRadius: '5px', background: '#F7F5FA', opacity: 0.85, transform: 'rotate(' + r + 'deg)' }
+    }));
+
+    return { isPre: s.screen === 'pre', isPlay: s.screen === 'play', isResults: s.screen === 'results', screens, gridCells, choices, score: s.score, startGame: () => this.setState({ screen: 'play' }) };
+  }
+}
+
+</script>
+</body>
+</html>
