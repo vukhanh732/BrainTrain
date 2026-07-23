@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { recordPlayForStreak } from "@/lib/streaks";
 import { categoryScore, nextDifficultyLevel } from "@/lib/scoring";
+import { eloDeltaForSession } from "@/lib/elo";
 import type { GameId } from "@/lib/supabase/database.types";
 
 export interface RecordSessionInput {
@@ -18,6 +19,8 @@ export interface RecordSessionResult {
   isNewBest: boolean;
   nextDifficultyLevel: number;
   brainScore: number;
+  brainElo: number;
+  eloDelta: number;
 }
 
 /**
@@ -72,9 +75,11 @@ export async function recordGameSession(input: RecordSessionInput): Promise<Reco
   );
 
   const brainScore = await recomputeBrainScore(supabase, user.id);
+  const sessionCategoryScore = categoryScore(input.accuracy, input.difficultyLevel);
+  const { elo: brainElo, delta: eloDelta } = await updateBrainElo(supabase, user.id, sessionCategoryScore);
   await recordPlayForStreak(supabase, user.id);
 
-  return { isNewBest, nextDifficultyLevel: newLevel, brainScore };
+  return { isNewBest, nextDifficultyLevel: newLevel, brainScore, brainElo, eloDelta };
 }
 
 async function recomputeBrainScore(
@@ -102,4 +107,31 @@ async function recomputeBrainScore(
     .eq("user_id", userId);
 
   return brainScore;
+}
+
+/**
+ * Elo only ever moves by eloDeltaForSession's delta, never recomputed from scratch the way Brain
+ * Score is — that's what makes it an accumulated rank instead of a live skill snapshot.
+ */
+async function updateBrainElo(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  sessionCategoryScore: number
+): Promise<{ elo: number; delta: number }> {
+  const { data: profile } = await supabase
+    .from("user_profiles")
+    .select("brain_elo")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  const currentElo = profile?.brain_elo ?? 0;
+  const delta = eloDeltaForSession(sessionCategoryScore, currentElo);
+  const nextElo = Math.max(0, currentElo + delta);
+
+  await supabase
+    .from("user_profiles")
+    .update({ brain_elo: nextElo, updated_at: new Date().toISOString() })
+    .eq("user_id", userId);
+
+  return { elo: nextElo, delta };
 }

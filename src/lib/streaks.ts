@@ -100,6 +100,10 @@ export function todayUTC(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+export function daysAgoIso(days: number): string {
+  return new Date(Date.now() - days * MS_PER_DAY).toISOString();
+}
+
 export function addDaysUTC(dateStr: string, days: number): string {
   const d = new Date(`${dateStr}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);

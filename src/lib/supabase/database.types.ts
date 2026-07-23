@@ -32,6 +32,7 @@ export interface Database {
           display_name: string | null;
           show_on_leaderboard: boolean;
           brain_score: number;
+          brain_elo: number;
           created_at: string;
           updated_at: string;
         };
@@ -40,6 +41,7 @@ export interface Database {
           display_name?: string | null;
           show_on_leaderboard?: boolean;
           brain_score?: number;
+          brain_elo?: number;
           created_at?: string;
           updated_at?: string;
         };

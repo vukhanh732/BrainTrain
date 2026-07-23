@@ -11,7 +11,11 @@ describe("responseWindowMs", () => {
 
   it("stays within the designed bounds", () => {
     expect(responseWindowMs(1)).toBe(1400);
-    expect(responseWindowMs(5)).toBe(650);
+    expect(responseWindowMs(5)).toBe(800);
+  });
+
+  it("never drops below a humanly-fair floor even at max difficulty", () => {
+    expect(responseWindowMs(5)).toBeGreaterThanOrEqual(800);
   });
 });
 
@@ -27,5 +31,10 @@ describe("interTrialGapMs", () => {
     const [minAtEasiest] = interTrialGapMs(1);
     const [minAtHardest] = interTrialGapMs(5);
     expect(minAtHardest).toBeLessThan(minAtEasiest);
+  });
+
+  it("never lets trials come faster than a humanly-fair minimum gap", () => {
+    const [minAtHardest] = interTrialGapMs(5);
+    expect(minAtHardest).toBeGreaterThanOrEqual(450);
   });
 });

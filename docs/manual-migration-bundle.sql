@@ -1,7 +1,12 @@
--- Generated convenience file: concatenation of supabase/migrations/0001..0008 in order, for
--- pasting into the Supabase Dashboard SQL Editor in one go. NOT authoritative — if the
--- individual migrations under supabase/migrations/ change, regenerate this
--- (`cat supabase/migrations/*.sql > docs/manual-migration-bundle.sql`) before reusing it.
+-- Generated convenience file: concatenation of supabase/migrations/0001..0010 in order, for
+-- pasting into the Supabase Dashboard SQL Editor in one go on a FRESH project. NOT authoritative,
+-- and NOT safe to re-run against a project that already has 0001-0008 applied (the `create
+-- policy` statements aren't idempotent and will error on a duplicate name) — if you already ran
+-- migrations up through 0008, just run 0009_brain_elo.sql and 0010_username_unique.sql directly
+-- instead of this whole bundle. Regenerate this file (`cat supabase/migrations/*.sql >
+-- docs/manual-migration-bundle.sql`, then restore this header) before reusing it, if the
+-- individual migrations under supabase/migrations/ change.
+
 -- user_profiles: public-facing profile data, one row per auth user.
 -- brain_score is denormalized here so the leaderboard can query/sort without joining/aggregating
 -- game_sessions on every request; it is recomputed by application code after each session.
@@ -279,3 +284,21 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+-- brain_elo: a separate, persistent, grind-based rank distinct from brain_score.
+-- brain_score is a live 0-1000 snapshot of current per-game skill (recomputed from scratch every
+-- session, can rise or fall freely). brain_elo only ever moves by a small session-to-session
+-- delta (src/lib/elo.ts eloDeltaForSession) that shrinks the higher it climbs — the same
+-- diminishing-LP-gains mechanic League of Legends uses to make high ranks a real grind. Storing
+-- it separately means brain_score's meaning (and every existing query/formula built on it)
+-- doesn't change.
+
+alter table public.user_profiles
+  add column if not exists brain_elo integer not null default 0;
+-- Every account now must pick a unique username (display_name) right after signup — the
+-- leaderboard shows this name, so two players silently sharing one would be ambiguous. The
+-- partial index (display_name is not null) means accounts that haven't finished onboarding yet
+-- (display_name still null) never collide with each other.
+
+create unique index if not exists user_profiles_display_name_unique_idx
+  on public.user_profiles (lower(display_name))
+  where display_name is not null;

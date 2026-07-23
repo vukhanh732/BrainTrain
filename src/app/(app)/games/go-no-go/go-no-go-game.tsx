@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GameShell } from "@/components/game-shell";
+import { EloDeltaPill } from "@/components/elo-delta-pill";
 import { recordGameSession } from "@/lib/game-session";
 import {
   GO_RATIO,
   ROUND_DURATION_MS,
+  TIER_LABELS,
   interTrialGapMs,
   responseWindowMs,
 } from "@/lib/games/go-no-go/config";
@@ -29,6 +31,7 @@ interface ResultsData {
   falsePositives: number;
   isNewBest: boolean;
   brainScore: number;
+  eloDelta: number;
 }
 
 const ACCENT = "var(--color-reaction)";
@@ -42,6 +45,7 @@ export function GoNoGoGame({
 }) {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("pre");
+  const [selectedLevel, setSelectedLevel] = useState(initialDifficultyLevel);
   const [score, setScore] = useState(0);
   const [remainingMs, setRemainingMs] = useState(ROUND_DURATION_MS);
   const [stimulus, setStimulus] = useState<Stimulus>(null);
@@ -49,7 +53,7 @@ export function GoNoGoGame({
   const [results, setResults] = useState<ResultsData | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const level = initialDifficultyLevel;
+  const playedLevelRef = useRef(selectedLevel);
   const roundActiveRef = useRef(false);
   const startTimeRef = useRef(0);
   const trialRef = useRef<{ type: "go" | "nogo"; shownAt: number; resolved: boolean } | null>(null);
@@ -82,10 +86,10 @@ export function GoNoGoGame({
 
   const scheduleNextTrial = useCallback(() => {
     if (!roundActiveRef.current) return;
-    const [min, max] = interTrialGapMs(level);
+    const [min, max] = interTrialGapMs(playedLevelRef.current);
     const gap = min + Math.random() * (max - min);
     track(() => showTrialRef.current(), gap);
-  }, [level, track]);
+  }, [track]);
 
   const showTrial = useCallback(() => {
     if (!roundActiveRef.current) return;
@@ -101,8 +105,8 @@ export function GoNoGoGame({
       else countsRef.current.correctNoGo += 1;
       setStimulus(null);
       scheduleNextTrial();
-    }, responseWindowMs(level));
-  }, [level, track, scheduleNextTrial]);
+    }, responseWindowMs(playedLevelRef.current));
+  }, [track, scheduleNextTrial]);
 
   useEffect(() => {
     showTrialRef.current = showTrial;
@@ -128,7 +132,7 @@ export function GoNoGoGame({
         score: finalScore,
         accuracy,
         durationMs: ROUND_DURATION_MS,
-        difficultyLevel: level,
+        difficultyLevel: playedLevelRef.current,
       });
       setResults({
         score: finalScore,
@@ -137,12 +141,13 @@ export function GoNoGoGame({
         falsePositives: counts.falsePositives,
         isNewBest: outcome.isNewBest,
         brainScore: outcome.brainScore,
+        eloDelta: outcome.eloDelta,
       });
     } finally {
       setSubmitting(false);
       setPhase("results");
     }
-  }, [clearAllTimers, level]);
+  }, [clearAllTimers]);
 
   useEffect(() => {
     if (phase !== "play") return;
@@ -160,6 +165,7 @@ export function GoNoGoGame({
   useEffect(() => clearAllTimers, [clearAllTimers]);
 
   function startRound() {
+    playedLevelRef.current = selectedLevel;
     countsRef.current = {
       correctGo: 0,
       missedGo: 0,
@@ -219,31 +225,48 @@ export function GoNoGoGame({
               type="button"
               onClick={() => router.push("/dashboard")}
               aria-label="Back"
-              className="text-xl text-text-dim"
+              className="text-xl text-text-dim transition-colors hover:text-text"
             >
               ←
             </button>
           </div>
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
             <div
-              className="flex h-17 w-17 items-center justify-center rounded-[20px] text-3xl font-extrabold"
+              className="flex h-20 w-20 items-center justify-center rounded-[24px] text-4xl font-extrabold"
               style={{ background: ACCENT, color: "#001d33" }}
             >
               ●
             </div>
-            <h1 className="font-display text-2xl font-bold text-text">Go/No-Go</h1>
+            <h1 className="font-display text-[28px] font-bold text-text">Reaction Training</h1>
             <p className="max-w-70 text-[13.5px] leading-relaxed text-text-dim">
               Tap on green. Hold back on red. Speed and control both count.
             </p>
-            <div className="mt-2 flex gap-2.5">
-              <StatPill label="Best Score" value={String(bestScore)} />
-              <StatPill label="Level" value={`${level}/5`} />
+            <StatPill label="Best Score" value={String(bestScore)} />
+            <div className="mt-1 flex flex-wrap justify-center gap-1.5">
+              {TIER_LABELS.map((label, i) => {
+                const tierLevel = i + 1;
+                const isSelected = selectedLevel === tierLevel;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => setSelectedLevel(tierLevel)}
+                    className="rounded-full px-3 py-1.5 text-[11px] font-bold transition-transform active:scale-95"
+                    style={{
+                      background: isSelected ? ACCENT : "var(--color-surface-raised)",
+                      color: isSelected ? "#001d33" : "var(--color-text-dim)",
+                    }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
           </div>
           <button
             type="button"
             onClick={startRound}
-            className="rounded-2xl py-4 text-center text-base font-bold transition-transform hover:-translate-y-0.5"
+            className="rounded-2xl py-4 text-center text-base font-bold transition-transform hover:-translate-y-0.5 active:scale-95"
             style={{ background: ACCENT, color: "#001d33" }}
           >
             Start
@@ -255,10 +278,10 @@ export function GoNoGoGame({
         <button
           type="button"
           onClick={handleTap}
-          className="flex flex-1 flex-col items-center justify-center gap-5 pb-10"
+          className="flex flex-1 flex-col items-center justify-center gap-5 pb-10 active:scale-[0.97]"
         >
           <div
-            className="h-30 w-30 rounded-full transition-colors"
+            className="h-36 w-36 rounded-full transition-all"
             style={{
               background: stimulus === "go" ? "#3EC15A" : stimulus === "nogo" ? "#E5484D" : "transparent",
             }}
@@ -287,19 +310,20 @@ export function GoNoGoGame({
             {results.avgReactionMs !== null && (
               <StatPill label="Avg reaction" value={`${results.avgReactionMs}ms`} />
             )}
+            <EloDeltaPill delta={results.eloDelta} />
           </div>
           <div className="mt-2 flex w-full gap-2.5">
             <button
               type="button"
               onClick={startRound}
-              className="flex-1 rounded-xl border-2 border-white/20 py-3.5 text-sm font-bold text-text"
+              className="flex-1 rounded-xl border-2 border-white/20 py-3.5 text-sm font-bold text-text transition-transform active:scale-95"
             >
               Play again
             </button>
             <button
               type="button"
               onClick={() => router.push("/dashboard")}
-              className="flex-1 rounded-xl py-3.5 text-sm font-bold"
+              className="flex-1 rounded-xl py-3.5 text-sm font-bold transition-transform active:scale-95"
               style={{ background: ACCENT, color: "#001d33" }}
             >
               Back to dashboard

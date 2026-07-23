@@ -2,6 +2,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { GAMES } from "@/lib/games";
 import { createClient } from "@/lib/supabase/server";
+import { AmbientBackground } from "@/components/ambient-background";
+import { Logo } from "@/components/logo-mark";
+
+const LANDING_BLOBS = [
+  { colorVar: "var(--color-maths)", sizeClass: "h-85 w-85", positionClass: "-right-15 -top-20", opacityClass: "opacity-20", durationS: 17 },
+  { colorVar: "var(--color-memory)", sizeClass: "h-30 w-30", positionClass: "-bottom-10 right-50", opacityClass: "opacity-15", durationS: 13, delayS: 4 },
+  { colorVar: "var(--color-reaction)", sizeClass: "h-40 w-40", positionClass: "left-10 top-1/2", opacityClass: "opacity-10", durationS: 22, delayS: 8 },
+];
 
 const PREMIUM_FEATURES = [
   {
@@ -44,9 +52,10 @@ export default async function LandingPage() {
 
   return (
     <div className="relative overflow-hidden bg-bg">
-      <div className="mx-auto flex max-w-[1280px] items-center justify-between px-8 py-6">
-        <Link href="/" className="font-display text-xl font-bold text-text">
-          Brain Trainer
+      <AmbientBackground blobs={LANDING_BLOBS} />
+      <div className="relative mx-auto flex max-w-[1280px] items-center justify-between px-8 py-6">
+        <Link href="/">
+          <Logo />
         </Link>
         <div className="flex items-center gap-8">
           <a href="#games" className="text-sm font-semibold text-text-dim transition-colors hover:text-text">
@@ -68,9 +77,6 @@ export default async function LandingPage() {
       </div>
 
       <div className="relative mx-auto flex max-w-[1280px] flex-col items-center gap-14 px-8 py-16 lg:flex-row lg:py-24">
-        <div className="pointer-events-none absolute -right-15 -top-20 h-85 w-85 rounded-full bg-maths opacity-20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-10 right-50 h-30 w-30 rounded-full bg-memory opacity-15 blur-2xl" />
-
         <div className="relative z-10 max-w-[600px] flex-1">
           <div className="mb-5.5 inline-flex items-center gap-2 rounded-full border border-memory/40 bg-memory/15 px-3.5 py-1.5 text-xs font-bold text-memory">
             <span className="h-1.5 w-1.5 rounded-full bg-memory" />5 GAMES · FREE FOREVER
@@ -188,7 +194,7 @@ export default async function LandingPage() {
       </div>
 
       <div className="mx-auto flex max-w-[1280px] items-center justify-between border-t border-white/[0.08] px-8 py-8">
-        <div className="font-display text-base font-bold text-text-dim">Brain Trainer</div>
+        <Logo size={22} textClassName="text-base text-text-dim" />
         <div className="text-[13px] text-text-faint">© 2026 Brain Trainer. Five games, free forever.</div>
       </div>
     </div>

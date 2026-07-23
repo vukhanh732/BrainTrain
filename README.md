@@ -31,9 +31,9 @@ Editor.
 ## Testing
 
 `npm test` runs Vitest against the pure logic (Brain Score normalization, adaptive difficulty,
-streak date math). The gameplay → save → dashboard round trip for Go/No-Go has also been
-verified end-to-end against a real Supabase project via a headless-browser smoke test — see
-docs/OPEN_QUESTIONS.md for what exactly was checked.
+streak date math, and each game's problem/sequence/trial/puzzle generators). The gameplay → save
+→ dashboard round trip has been verified end-to-end against a real Supabase project for all 5
+games via headless-browser smoke tests — see docs/OPEN_QUESTIONS.md for what exactly was checked.
 
 ## Status
 
@@ -42,8 +42,9 @@ Build proceeding through the step order in the original spec:
 1. ✅ Project scaffold + Supabase auth + protected routes + empty dashboard shell
 2. ✅ Database schema + Go/No-Go working end-to-end, verified against a real Supabase project
    — this was the checkpoint you asked to review
-3. Remaining four free games
-4. Leaderboard
+3. ✅ Remaining four free games (Quick Fire, Recall Sprint, Stroop Test, Matrix Puzzle), all
+   verified end-to-end against a real Supabase project
+4. ✅ Leaderboard (global rank stat, dashboard preview card, full `/leaderboard` page, opt-in flow)
 5. Stripe (checkpoint — review before continuing)
 6. Game customization
 7. Streaks

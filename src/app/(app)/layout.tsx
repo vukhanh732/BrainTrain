@@ -2,6 +2,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/(auth)/actions";
+import { AmbientBackground } from "@/components/ambient-background";
+import { Logo } from "@/components/logo-mark";
+
+const APP_BLOBS = [
+  { colorVar: "var(--color-maths)", sizeClass: "h-85 w-85", positionClass: "-right-20 -top-24", opacityClass: "opacity-15", durationS: 16 },
+  { colorVar: "var(--color-focus)", sizeClass: "h-55 w-55", positionClass: "left-1/3 top-40", opacityClass: "opacity-10", durationS: 21, delayS: 3 },
+  { colorVar: "var(--color-pattern)", sizeClass: "h-45 w-45", positionClass: "-bottom-10 right-1/4", opacityClass: "opacity-10", durationS: 19, delayS: 6 },
+];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -21,6 +29,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     .eq("user_id", user.id)
     .maybeSingle();
 
+  // Every account must pick a username before using the app — it's what shows up on the
+  // leaderboard, so it can't be left unset the way an optional display name could be.
+  if (!profile?.display_name) {
+    redirect("/username");
+  }
+
   const initials = (profile?.display_name ?? user.email ?? "?")
     .trim()
     .split(/\s+/)
@@ -31,12 +45,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-bg">
-      <div className="pointer-events-none absolute -right-20 -top-24 h-85 w-85 rounded-full bg-maths opacity-15 blur-3xl" />
-      <div className="pointer-events-none absolute left-1/3 top-40 h-55 w-55 rounded-full bg-focus opacity-10 blur-3xl" />
+      <AmbientBackground blobs={APP_BLOBS} />
 
       <div className="relative mx-auto flex max-w-[1180px] items-center justify-between px-8 py-5.5">
-        <Link href="/" className="font-display text-xl font-bold text-text">
-          Brain Trainer
+        <Link href="/">
+          <Logo />
         </Link>
         <div className="flex items-center gap-6.5">
           <Link href="/dashboard" className="text-[13.5px] font-bold text-text">

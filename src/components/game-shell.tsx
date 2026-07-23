@@ -24,25 +24,37 @@ export function GameShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-[calc(100vh-140px)] flex-col items-center justify-center py-6">
-      <div className="relative flex min-h-[640px] w-full max-w-[420px] flex-col overflow-hidden rounded-[32px] bg-surface shadow-2xl">
+    <div className="relative flex min-h-[calc(100vh-140px)] flex-col items-center justify-center py-6">
+      <div
+        className="ambient-blob pointer-events-none absolute h-90 w-90 rounded-full blur-3xl"
+        style={{ background: accentColorVar, opacity: 0.16, animationDuration: "14s" }}
+      />
+      <div
+        className="relative flex min-h-[720px] w-full max-w-[560px] flex-col overflow-hidden rounded-[36px] bg-surface shadow-2xl"
+        style={{
+          border: `1px solid color-mix(in oklch, ${accentColorVar} 20%, transparent)`,
+          boxShadow: `0 30px 80px -20px color-mix(in oklch, ${accentColorVar} 25%, transparent), 0 25px 60px rgba(0,0,0,0.45)`,
+        }}
+      >
         {phase === "play" && (
-          <div className="flex items-center justify-between px-6 py-5.5">
+          <div className="flex items-center justify-between px-7 py-6">
             <button
               type="button"
               onClick={onQuit}
               aria-label="Quit round"
-              className="text-lg text-text-dim transition-colors hover:text-text"
+              className="text-xl text-text-dim transition-colors hover:text-text"
             >
               ✕
             </button>
             {totalSeconds !== undefined && remainingSeconds !== undefined && (
               <TimerRing total={totalSeconds} remaining={remainingSeconds} colorVar={accentColorVar} />
             )}
-            <div className="text-base font-extrabold tabular-nums text-text">Score {score}</div>
+            <div className="text-lg font-extrabold tabular-nums text-text">Score {score}</div>
           </div>
         )}
-        <div className="flex flex-1 flex-col">{children}</div>
+        <div key={phase} className="phase-enter flex flex-1 flex-col">
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -62,8 +74,8 @@ function TimerRing({
   const fraction = Math.max(0, Math.min(1, remaining / total));
 
   return (
-    <div className="relative h-13 w-13">
-      <svg width="52" height="52" viewBox="0 0 100 100">
+    <div className="relative h-15 w-15">
+      <svg width="60" height="60" viewBox="0 0 100 100">
         <circle cx="50" cy="50" r={radius} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="10" />
         <circle
           cx="50"
@@ -77,7 +89,7 @@ function TimerRing({
           transform="rotate(-90 50 50)"
         />
       </svg>
-      <div className="absolute inset-0 flex items-center justify-center text-[15px] font-extrabold tabular-nums text-text">
+      <div className="absolute inset-0 flex items-center justify-center text-base font-extrabold tabular-nums text-text">
         {Math.ceil(remaining)}
       </div>
     </div>
