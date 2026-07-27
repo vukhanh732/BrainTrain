@@ -12,6 +12,7 @@ monetization.
   `design/Brain Trainer - Design System.dc.html`.
 - **Setup**: see `docs/SETUP.md` for what you need to create (Supabase project, Google OAuth
   client) before this runs against real data.
+- **Deploying**: see `docs/DEPLOY.md` for the Vercel + custom domain steps.
 - **Open questions / assumptions log**: `docs/OPEN_QUESTIONS.md` — every product/technical
   decision made without a direct answer from you, so nothing was silently guessed and forgotten.
 
