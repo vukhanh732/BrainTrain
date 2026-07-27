@@ -11,6 +11,11 @@
    - `SUPABASE_SECRET_KEY`
    - `NEXT_PUBLIC_BUY_ME_A_COFFEE_URL` (optional — omit to hide the coffee link)
    Set all for "Production", "Preview", and "Development" environments.
+
+   Caution: `SUPABASE_SECRET_KEY` is a service-role key that bypasses Row Level Security.
+   Setting it for "Preview" deployments means it's reachable from preview-deploy URLs
+   (which can be guessable or shared inadvertently) — only set it for Preview if you
+   understand that tradeoff. Production is required; Preview is optional.
 4. Click Deploy. First build takes ~2-3 minutes.
 
 ## 2. Custom domain (braintrain.space, registered on GoDaddy)
@@ -44,3 +49,5 @@ the new domain:
 - Sign up / log in with a real account — confirm the whole auth round trip works on
   the live domain, not just localhost.
 - Play one game, confirm the dashboard updates.
+- Visit `https://braintrain.space/showcase` — confirm it loads and, via view-source,
+  confirm the page's robots meta tag contains `noindex, nofollow`.

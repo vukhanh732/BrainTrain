@@ -2,7 +2,7 @@
 
 **[Live demo](https://braintrain.space)** · **[Engineering showcase](https://braintrain.space/showcase)**
 
-![Dashboard](docs/screenshots/dashboard.png)
+![Dashboard](public/screenshots/dashboard.png)
 
 Gamified brain-training web app, free forever: 5 games (math, memory, focus, pattern
 recognition, reaction), a persistent Elo ranking system, streaks, per-game customization,
@@ -15,9 +15,9 @@ Coffee link is the only monetization.
 
 - **5 fully built games** — Mental Maths, Memory, Focus, Pattern Recognition, Reaction —
   each with its own adaptive-difficulty tiers, per-game customization, and a results screen.
-- **Brain Elo** — a League-of-Legends-style ranked system (10 tiers × 4 divisions) with a
-  real stakes multiplier: gains shrink and losses grow the higher your tier, reconstructed
-  by replaying session history rather than stored as a separate ledger.
+- **Brain Elo** — a League-of-Legends-style ranked system (10 tiers, with divisions through
+  Diamond) with a real stakes multiplier: gains shrink and losses grow the higher your tier,
+  reconstructed by replaying session history rather than stored as a separate ledger.
 - **Streaks** with a weekly-refill freeze, so one missed day doesn't reset your progress.
 - **Insights** — per-game trend charts, time-of-day performance breakdowns, and ranked
   improvement suggestions, computed from session data via pure, unit-tested functions.
@@ -25,7 +25,7 @@ Coffee link is the only monetization.
 
 | Game in progress | Insights | Leaderboard |
 | --- | --- | --- |
-| ![Game](docs/screenshots/game-play.png) | ![Insights](docs/screenshots/insights.png) | ![Leaderboard](docs/screenshots/leaderboard.png) |
+| ![Game](public/screenshots/game-play.png) | ![Insights](public/screenshots/insights.png) | ![Leaderboard](public/screenshots/leaderboard.png) |
 
 ## Technical highlights
 
@@ -35,17 +35,15 @@ Coffee link is the only monetization.
   `src/lib/insights.ts`).
 - **Insights charts are hand-built inline SVG** (`src/components/insights-charts.tsx`) —
   no charting library dependency for a line chart, sparkline, and bar chart.
-- **Verification approach**: Vitest covers every pure-logic module (scoring, difficulty
+- **Verification approach**: Vitest covers the core pure-logic modules (scoring, difficulty
   ramp, streak date math, Elo, insights, and each game's problem/sequence/puzzle
   generators). Beyond unit tests, all 5 games were verified end-to-end via headless-browser
   smoke tests against a real Supabase project, with results confirmed directly against the
   database afterward — not mocked.
-- **Adaptive difficulty** operates on two independent layers: a cross-session ramp based on
-  session accuracy (`nextDifficultyLevel`), and — in Quick Fire specifically — an in-round
-  streak-based pace mechanic that speeds up or eases off mid-round.
-
-- **Stack**: Next.js 16 (App Router, TypeScript), Tailwind CSS v4, Supabase (Auth +
-  Postgres). Charts are hand-built inline SVG, no charting library dependency.
+- **Adaptive difficulty** is a cross-session ramp: the accuracy from your last session
+  (`nextDifficultyLevel`) sets the tier your next session starts at, layered under the
+  explicit Warm Up → Expert tier picker every game has, so you can always choose to play
+  harder or easier regardless of where the auto-ramp last left you.
 - **Design source**: `design/` — mockups exported as `.dc.html`, not runnable code. The
   palette, fonts, and component shapes in `src/app/globals.css` and the UI components are
   derived from `design/Brain Trainer - Design System.dc.html`.

@@ -1,12 +1,14 @@
 // scripts/capture-screenshots.mjs
 // One-off tool: logs into a throwaway test account and captures real app screenshots for
 // the README / /showcase page. Run with SCREENSHOT_EMAIL and SCREENSHOT_PASSWORD set,
-// against a `npm run dev` server already running (BASE_URL below).
+// against a production build (`next build && next start`) already running at BASE_URL below —
+// not `next dev`: dev's HMR websocket reload breaks in-progress game state (a proxy.ts matcher
+// gap), which corrupts the mid-round/dashboard captures below.
 import { chromium } from "playwright";
 import { mkdir } from "node:fs/promises";
 
 const BASE_URL = process.env.SCREENSHOT_BASE_URL || "http://127.0.0.1:3100";
-const OUT_DIR = "docs/screenshots";
+const OUT_DIR = "public/screenshots";
 const EMAIL = process.env.SCREENSHOT_EMAIL;
 const PASSWORD = process.env.SCREENSHOT_PASSWORD;
 
@@ -95,7 +97,71 @@ if (!sawTapNow) {
 await page.waitForSelector('text=Round complete, text=New personal best!', { timeout: 15000 }).catch(() => {});
 await page.waitForTimeout(1000); // let the "Saving…" overlay clear
 
-// 5. Dashboard (now has real play history)
+// 4b. Play one Quick Fire round (shortest 30s option) so the dashboard/insights show a second
+// game category with real data instead of "Not played yet". The problem is plain text
+// (`${a} ${op} ${b}`, mixed mode never uses the "²" squares glyph) inside the one div sized
+// text-[64px], so it's read directly and solved for real instead of guessed — typing the
+// correct digits auto-submits (see press() in quick-fire-game.tsx), no need to click "✓".
+await page.goto(BASE_URL + "/games/quick-fire");
+await page.click('button:has-text("30s")');
+await page.click('button:has-text("Start")');
+
+const quickFireEnd = Date.now() + 30_000;
+while (Date.now() < quickFireEnd) {
+  const done =
+    (await page.locator("text=Round complete").isVisible().catch(() => false)) ||
+    (await page.locator("text=New personal best!").isVisible().catch(() => false));
+  if (done) break;
+
+  const problemText = await page
+    .evaluate(() => document.querySelector('div[class*="64px"]')?.textContent ?? "")
+    .catch(() => "");
+  const match = problemText.match(/^(\d+)\s*([+\-×÷])\s*(\d+)$/);
+  if (match) {
+    const [, aStr, op, bStr] = match;
+    const a = Number(aStr);
+    const b = Number(bStr);
+    const answer = op === "+" ? a + b : op === "-" ? a - b : op === "×" ? a * b : a / b;
+    for (const digit of String(answer)) {
+      await page.click(`button:has-text("${digit}")`, { timeout: 1000 }).catch(() => {});
+      await page.waitForTimeout(60);
+    }
+  }
+  await page.waitForTimeout(150);
+}
+await page.waitForSelector('text=Round complete, text=New personal best!', { timeout: 15000 }).catch(() => {});
+await page.waitForTimeout(1000);
+
+// 4c. Play one Matrix Puzzle round (shortest 30s option) for a third game category. Unlike Quick
+// Fire, the correct choice isn't derivable from the DOM before picking (it's only revealed by a
+// border highlight after you've already answered), so this just clicks the first available
+// choice each time — real session data with whatever accuracy that produces, good enough for a
+// populated dashboard/insights screenshot per the brief (doesn't need to be a good score).
+//
+// IMPORTANT: don't use a bare `page.locator("button").first()` here. The (app) layout's persistent
+// nav bar (Dashboard/Insights/Settings/Sign out) and GameShell's quit "✕" button both render
+// *before* the puzzle's own choice buttons in DOM order, so `.first()` actually hits the nav —
+// worst case, "Sign out" — and kills the whole session (this was caught by hand: it silently
+// logged the account out mid-run and every later screenshot in this script came out showing the
+// login page instead of dashboard/insights/leaderboard). `w-17` is a Tailwind class unique to
+// the choice buttons in matrix-puzzle-game.tsx, so scope to that instead.
+await page.goto(BASE_URL + "/games/matrix-puzzle");
+await page.click('button:has-text("30s")');
+await page.click('button:has-text("Start")');
+
+const matrixEnd = Date.now() + 25_000;
+while (Date.now() < matrixEnd) {
+  const done =
+    (await page.locator("text=Round complete").isVisible().catch(() => false)) ||
+    (await page.locator("text=New personal best!").isVisible().catch(() => false));
+  if (done) break;
+  await page.locator("button.w-17").first().click({ force: true }).catch(() => {});
+  await page.waitForTimeout(700); // choose() disables buttons for 500ms before the next puzzle
+}
+await page.waitForSelector('text=Round complete, text=New personal best!', { timeout: 15000 }).catch(() => {});
+await page.waitForTimeout(1000);
+
+// 5. Dashboard (now has real play history across three game categories)
 await page.goto(BASE_URL + "/dashboard");
 await page.waitForTimeout(500);
 await page.screenshot({ path: `${OUT_DIR}/dashboard.png` });
@@ -112,6 +178,18 @@ if (await joinButton.isVisible().catch(() => false)) {
   await joinButton.click();
   await page.waitForTimeout(500);
 }
+// Hide every row that isn't this throwaway test account's own row before capturing — the
+// leaderboard is a real, shared table, so anyone else's row here would be a real third party's
+// display name and score about to be committed to a public repo. LeaderboardRow's root div
+// always carries this exact class set (see src/components/leaderboard-row.tsx); the current
+// user's row is the only one whose label is literally "You" (src/app/(app)/leaderboard/page.tsx).
+await page.evaluate(() => {
+  document.querySelectorAll(".flex.items-center.gap-3.rounded-xl").forEach((row) => {
+    if (!row.textContent?.includes("You")) {
+      row.style.display = "none";
+    }
+  });
+});
 await page.screenshot({ path: `${OUT_DIR}/leaderboard.png` });
 
 await browser.close();

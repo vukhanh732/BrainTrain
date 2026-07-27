@@ -28,20 +28,20 @@ const TECHNICAL_HIGHLIGHTS = [
     title: "Brain Elo",
     colorVar: "var(--color-maths)",
     desc:
-      "A League-of-Legends-style ranked system (10 tiers, 4 divisions each) with a real " +
-      "stakes multiplier — gains shrink and losses grow the higher your current tier, so a " +
-      "flawless easy-difficulty round can't out-earn a solid hard-difficulty one. Fully " +
-      "reconstructable by replaying every game_sessions row chronologically from elo=0 — " +
-      "no dedicated history table needed.",
+      "A League-of-Legends-style ranked system (10 tiers, with divisions through Diamond) " +
+      "with a real stakes multiplier — gains shrink and losses grow the higher your current " +
+      "tier, so a flawless easy-difficulty round can't out-earn a solid hard-difficulty one. " +
+      "Fully reconstructable by replaying every game_sessions row chronologically from " +
+      "elo=0 — no dedicated history table needed.",
   },
   {
     title: "Adaptive difficulty",
     colorVar: "var(--color-memory)",
     desc:
-      "Cross-session difficulty ramps from accuracy thresholds, layered under an in-round " +
-      "streak-based pace mechanic in Quick Fire (speeds up on 3-correct-in-a-row, eases off " +
-      "on 2-wrong-in-a-row) — two independent difficulty systems, one persistent and one " +
-      "momentary, that don't interfere with each other.",
+      "A cross-session ramp: the accuracy from your last session sets the tier your next " +
+      "session starts at (`nextDifficultyLevel`), layered under an explicit Warm Up → " +
+      "Expert tier picker every game has, so you can always choose to play harder or " +
+      "easier regardless of where the auto-ramp last left you.",
   },
   {
     title: "Insights engine",
@@ -114,6 +114,14 @@ export default function ShowcasePage() {
         </div>
       </div>
 
+      <div className="relative z-10 mx-auto max-w-[1100px] px-8 pb-14">
+        <img
+          src="/screenshots/landing.png"
+          alt="Brain Trainer landing page"
+          className="w-full rounded-[20px] border border-white/[0.08]"
+        />
+      </div>
+
       <div className="relative z-10 mx-auto max-w-[900px] px-8 pb-14">
         <div className="flex flex-wrap justify-center gap-2.5">
           {TECH_STACK.map((t) => (
@@ -142,6 +150,24 @@ export default function ShowcasePage() {
               <div className="text-[13.5px] leading-relaxed text-text-dim">{h.desc}</div>
             </div>
           ))}
+        </div>
+      </div>
+
+      <div className="relative z-10 mx-auto max-w-[1100px] px-8 pb-14">
+        <h2 className="mb-8 text-center font-display text-2xl font-semibold text-text">
+          In the app
+        </h2>
+        <div className="grid grid-cols-1 gap-4.5 sm:grid-cols-2">
+          <img
+            src="/screenshots/game-play.png"
+            alt="A Brain Trainer game in progress"
+            className="w-full rounded-[20px] border border-white/[0.08]"
+          />
+          <img
+            src="/screenshots/insights.png"
+            alt="Brain Trainer insights page with per-game trends and suggestions"
+            className="w-full rounded-[20px] border border-white/[0.08]"
+          />
         </div>
       </div>
 
