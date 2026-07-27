@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { getSubscriptionStatus } from "@/lib/subscription";
 import { GAMES, getGame } from "@/lib/games";
 import { categoryScore } from "@/lib/scoring";
 import { getEloRank } from "@/lib/elo";
@@ -42,19 +41,6 @@ function StatCard({ label, value }: { label: string; value: string }) {
   );
 }
 
-const PRO_BADGE = (
-  <div className="rounded-[20px] bg-gradient-to-br from-premium-from to-premium-to px-2.5 py-1 text-[10px] font-bold text-[#3a1c00]">
-    PRO
-  </div>
-);
-
-const UPGRADE_BENEFITS = [
-  { icon: "🔥", label: "Streaks & freezes" },
-  { icon: "🎯", label: "Daily challenge" },
-  { icon: "📊", label: "On-demand insights" },
-  { icon: "⚙️", label: "Custom difficulty" },
-];
-
 export default async function DashboardPage() {
   const supabase = await createClient();
   const {
@@ -64,7 +50,7 @@ export default async function DashboardPage() {
 
   const weekAgoIso = daysAgoIso(7);
 
-  const [{ data: profile }, { data: stats }, plan, { count: weekCount }, { data: streak }] = await Promise.all([
+  const [{ data: profile }, { data: stats }, { count: weekCount }, { count: totalCount }, { data: streak }] = await Promise.all([
     supabase
       .from("user_profiles")
       .select("display_name, brain_elo, show_on_leaderboard")
@@ -74,12 +60,15 @@ export default async function DashboardPage() {
       .from("user_stats")
       .select("game_id, best_score, last_score, difficulty_level, last_accuracy")
       .eq("user_id", user.id),
-    getSubscriptionStatus(user.id),
     supabase
       .from("game_sessions")
       .select("id", { count: "exact", head: true })
       .eq("user_id", user.id)
       .gte("played_at", weekAgoIso),
+    supabase
+      .from("game_sessions")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id),
     supabase
       .from("user_streaks")
       .select("current_streak, longest_streak, streak_freezes_available")
@@ -87,7 +76,6 @@ export default async function DashboardPage() {
       .maybeSingle(),
   ]);
 
-  const isFree = plan === "free";
   const statsByGame = new Map((stats ?? []).map((s) => [s.game_id, s]));
   const hasAnyData = statsByGame.size > 0;
   const eloScore = profile?.brain_elo ?? 0;
@@ -111,10 +99,6 @@ export default async function DashboardPage() {
   return (
     <div>
       <div className="mb-9 flex flex-col gap-3">
-        <div className="inline-flex w-fit items-center gap-2 rounded-full border border-maths/40 bg-maths/15 px-3.5 py-1.5 text-xs font-bold text-maths">
-          <span className="h-1.5 w-1.5 rounded-full bg-maths" />
-          {isFree ? "FREE PLAN" : "PREMIUM"}
-        </div>
         <h1 className="font-display text-[34px] font-bold leading-tight text-text">
           {profile?.display_name ? `Welcome back, ${profile.display_name}` : "Welcome back!"}
         </h1>
@@ -223,17 +207,11 @@ export default async function DashboardPage() {
               <span className="text-base">🔥</span>
               <span className="text-[17px] font-extrabold text-text">Streak</span>
             </div>
-            {isFree ? (
-              PRO_BADGE
-            ) : (
-              <div className="text-2xl font-extrabold tabular-nums text-text">
-                {streak?.current_streak ?? 0}
-              </div>
-            )}
+            <div className="text-2xl font-extrabold tabular-nums text-text">{streak?.current_streak ?? 0}</div>
           </div>
           <div className="mb-3.5 flex gap-2">
             {Array.from({ length: 7 }).map((_, i) => {
-              const filled = !isFree && i >= 7 - Math.min(streak?.current_streak ?? 0, 7);
+              const filled = i >= 7 - Math.min(streak?.current_streak ?? 0, 7);
               return (
                 <div
                   key={i}
@@ -243,41 +221,24 @@ export default async function DashboardPage() {
               );
             })}
           </div>
-          {isFree ? (
-            <>
-              <div className="mb-4 text-xs text-text-dim">Play daily to build a streak</div>
-              <div className="w-fit rounded-[20px] bg-gradient-to-br from-premium-from to-premium-to px-4.5 py-2 text-xs font-bold text-[#3a1c00]">
-                Unlock Premium
-              </div>
-            </>
-          ) : (
-            <div className="text-xs text-text-dim">
-              {streak && streak.current_streak > 0
-                ? `${streak.longest_streak} day best · ${streak.streak_freezes_available} freeze${streak.streak_freezes_available === 1 ? "" : "s"} left`
-                : "Play today to start a streak"}
-            </div>
-          )}
+          <div className="text-xs text-text-dim">
+            {streak && streak.current_streak > 0
+              ? `${streak.longest_streak} day best · ${streak.streak_freezes_available} freeze${streak.streak_freezes_available === 1 ? "" : "s"} left`
+              : "Play today to start a streak"}
+          </div>
         </div>
 
         <div className="rounded-[20px] bg-surface p-5.5">
           <div className="mb-3.5 flex items-center justify-between">
             <div className="text-[17px] font-extrabold text-text">Insights</div>
-            <div className="rounded-[20px] bg-white/[0.06] px-2.5 py-1 text-[10px] font-bold text-text-faint">
-              COMING SOON
-            </div>
-          </div>
-          <div className="mb-3.5 flex flex-wrap gap-2">
-            {["Today", "Week", "Month", "Custom"].map((label) => (
-              <div
-                key={label}
-                className="rounded-full bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold text-text-faint"
-              >
-                {label}
-              </div>
-            ))}
+            <Link href="/insights" className="text-xs font-bold text-maths transition-colors hover:underline">
+              View full insights
+            </Link>
           </div>
           <div className="text-xs text-text-dim">
-            See your best time of day and biggest gains, for any range you pick — not built yet.
+            {hasAnyData
+              ? `${totalCount ?? 0} round${totalCount === 1 ? "" : "s"} logged across ${statsByGame.size} game${statsByGame.size === 1 ? "" : "s"}. See per-game trends, best time of day, and what to work on next.`
+              : "Play a round to start building detailed stats, trends, and improvement suggestions."}
           </div>
         </div>
       </div>
@@ -319,26 +280,6 @@ export default async function DashboardPage() {
           </div>
         )}
       </div>
-
-      {isFree && (
-        <div className="mt-4.5 rounded-[24px] border border-[#FFD76A]/20 bg-gradient-to-br from-surface to-surface-raised p-7">
-          <div className="mb-1 text-xs font-bold tracking-wide text-[#FFD76A]">BRAIN TRAINER PREMIUM</div>
-          <h3 className="mb-4 font-display text-xl font-bold text-text">
-            Unlock the tools that make progress stick
-          </h3>
-          <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {UPGRADE_BENEFITS.map((b) => (
-              <div key={b.label} className="flex items-center gap-2.5 text-sm font-semibold text-text-dim">
-                <span>{b.icon}</span>
-                {b.label}
-              </div>
-            ))}
-          </div>
-          <div className="w-fit rounded-2xl bg-gradient-to-br from-premium-from to-premium-to px-6 py-3 text-sm font-bold text-[#3a1c00]">
-            Upgrade to Premium
-          </div>
-        </div>
-      )}
     </div>
   );
 }

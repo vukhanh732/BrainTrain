@@ -21,7 +21,7 @@ describe("startingLengthForTier", () => {
   });
 
   it("grows for harder tiers", () => {
-    const lengths = [0, 1, 2, 3, 4].map(startingLengthForTier);
+    const lengths = [0, 1, 2, 3, 4].map((i) => startingLengthForTier(i));
     for (let i = 1; i < lengths.length; i++) {
       expect(lengths[i]).toBeGreaterThan(lengths[i - 1]);
     }
@@ -31,6 +31,16 @@ describe("startingLengthForTier", () => {
     expect(startingLengthForTier(-1)).toBe(startingLengthForTier(0));
     expect(startingLengthForTier(99)).toBe(startingLengthForTier(4));
   });
+
+  it("starts compound-symbol modes (cards, images, names) a few rungs below numbers", () => {
+    for (const mode of ["cards", "images", "names"] as const) {
+      expect(startingLengthForTier(0, mode)).toBeLessThan(startingLengthForTier(0, "numbers"));
+    }
+  });
+
+  it("never goes below a minimum starting length regardless of mode offset", () => {
+    expect(startingLengthForTier(0, "cards")).toBeGreaterThanOrEqual(3);
+  });
 });
 
 describe("memorizeMsForLength", () => {
@@ -39,6 +49,18 @@ describe("memorizeMsForLength", () => {
     const long = memorizeMsForLength(20);
     expect(long).toBeGreaterThan(short);
     expect(short).toBe(6 * MS_PER_ITEM + 1000);
+  });
+
+  it("defaults to the standard 1x pace", () => {
+    expect(memorizeMsForLength(6)).toBe(memorizeMsForLength(6, 1));
+  });
+
+  it("scales up for a relaxed pace and down for a brisk one", () => {
+    const relaxed = memorizeMsForLength(10, 1.3);
+    const standard = memorizeMsForLength(10, 1);
+    const brisk = memorizeMsForLength(10, 0.75);
+    expect(relaxed).toBeGreaterThan(standard);
+    expect(brisk).toBeLessThan(standard);
   });
 });
 

@@ -1,23 +1,33 @@
 import { MAX_DIFFICULTY_LEVEL, MIN_DIFFICULTY_LEVEL } from "@/lib/scoring";
 
-/** Fixed for free-tier users; only game customization (build step 6) can change these. */
+/** Defaults for round duration and starting lives; players can pick any of the options below via
+ * the pre-round pickers. */
 export const ROUND_DURATION_MS = 45_000;
 export const STARTING_LIVES = 3;
 export const MAX_ENTRY_LENGTH = 7;
 
-/** In-round ramp only — separate from the cross-session adaptive level (see docs/OPEN_QUESTIONS.md #3). */
-export const STREAK_UP_THRESHOLD = 3;
-export const STREAK_DOWN_THRESHOLD = 2;
+export const ROUND_DURATION_OPTIONS_MS = [30_000, 45_000, 60_000, 90_000] as const;
+export const STARTING_LIVES_OPTIONS = [1, 2, 3, 4, 5] as const;
 
 /** Named tiers (Drill Your Skill-style) so a player can jump straight to a harder level for a
  * single round instead of only ever seeing whatever level the adaptive ramp last left them at. */
 export const TIER_LABELS = ["Warm Up", "Easy", "Medium", "Hard", "Expert"] as const;
 
-/** Survival-style time pressure: each problem gets its own shrinking countdown on top of the
- * overall round clock, so higher levels feel meaningfully more intense, not just numerically
- * bigger operands. Missing the window counts as a wrong answer. */
+/** Each problem gets its own countdown on top of the overall round clock, but it's a generous
+ * safety net against stalling, not the main difficulty lever — that's the operand size per tier.
+ * Speed is instead rewarded through pointsForAnswer's bonus, not punished by a tight buzzer. */
 export function perProblemMs(level: number): number {
-  return lerp(level, 7000, 3000);
+  return lerp(level, 18000, 8000);
+}
+
+/** Faster correct answers score more: full bonus for an instant answer, decaying linearly to a
+ * guaranteed floor for one that lands right at the buzzer. Wrong/missed answers score 0 (handled
+ * by the caller, which never calls this for a miss). */
+const MIN_POINTS = 50;
+const MAX_BONUS_POINTS = 100;
+export function pointsForAnswer(remainingMs: number, windowMs: number): number {
+  const fraction = windowMs > 0 ? Math.max(0, Math.min(1, remainingMs / windowMs)) : 0;
+  return Math.round(MIN_POINTS + MAX_BONUS_POINTS * fraction);
 }
 
 export type Operator = "+" | "-" | "×" | "÷" | "²";
@@ -40,13 +50,10 @@ export interface Problem {
   answer: number;
 }
 
-const OPERATORS_BY_LEVEL: Operator[][] = [
-  ["+", "-"],
-  ["+", "-"],
-  ["+", "-", "×"],
-  ["+", "-", "×"],
-  ["+", "-", "×", "÷"],
-];
+/** Mixed mode draws all four operators at every tier — multiplication/division at Warm Up is
+ * still easy because MUL_A_DIGITS/MUL_B_DIGITS keep those operands single-digit at level 1; the
+ * per-operator digit tables are what actually control difficulty, not which operators appear. */
+const MIXED_OPERATORS: Operator[] = ["+", "-", "×", "÷"];
 
 /** Operand digit-count per level for +/− — a real jump each tier (1 digit → up to 5), not just
  * bigger numbers within the same digit range. */
@@ -69,17 +76,6 @@ const SQUARE_RANGES: [number, number][] = [
   [100, 150],
 ];
 
-/** Bumps the in-round difficulty after N correct/wrong answers in a row; clamped to the normal level range. */
-export function nextRoundLevel(currentLevel: number, correctStreak: number, wrongStreak: number): number {
-  if (correctStreak > 0 && correctStreak % STREAK_UP_THRESHOLD === 0) {
-    return Math.min(MAX_DIFFICULTY_LEVEL, currentLevel + 1);
-  }
-  if (wrongStreak > 0 && wrongStreak % STREAK_DOWN_THRESHOLD === 0) {
-    return Math.max(MIN_DIFFICULTY_LEVEL, currentLevel - 1);
-  }
-  return currentLevel;
-}
-
 export function generateProblem(mode: Mode, level: number, rng: () => number = Math.random): Problem {
   switch (mode) {
     case "addition":
@@ -93,8 +89,7 @@ export function generateProblem(mode: Mode, level: number, rng: () => number = M
     case "squares":
       return generateSquare(level, rng);
     case "mixed": {
-      const ops = OPERATORS_BY_LEVEL[clampLevel(level) - 1];
-      const op = ops[Math.floor(rng() * ops.length)];
+      const op = MIXED_OPERATORS[Math.floor(rng() * MIXED_OPERATORS.length)];
       switch (op) {
         case "+":
           return generateAddition(level, rng);

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   signInWithGoogle,
   signInWithPassword,
@@ -17,6 +17,18 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next: strin
     isLogin ? signInWithPassword : signUpWithPassword,
     initialState
   );
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const confirmMismatch = !isLogin && confirmPassword.length > 0 && password !== confirmPassword;
+
+  if (!isLogin && state.success) {
+    return (
+      <div className="w-full max-w-[380px] text-center">
+        <h1 className="mb-1.5 font-display text-2xl font-semibold text-text">Check your email</h1>
+        <p className="text-[13px] text-text-dim">{state.success}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-[380px]">
@@ -77,6 +89,8 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next: strin
           required
           minLength={8}
           placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
           className="rounded-xl border border-white/10 bg-surface px-4 py-[13px] text-sm text-text outline-none focus:border-maths"
         />
 
@@ -87,7 +101,25 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next: strin
             </Link>
           </div>
         ) : (
-          <div className="h-1" />
+          <>
+            <input
+              type="password"
+              name="confirmPassword"
+              required
+              minLength={8}
+              placeholder="Confirm password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className={`rounded-xl border bg-surface px-4 py-[13px] text-sm text-text outline-none focus:border-maths ${
+                confirmMismatch ? "border-danger" : "border-white/10"
+              }`}
+            />
+            {confirmMismatch ? (
+              <p className="text-[12.5px] text-danger">Passwords don&apos;t match.</p>
+            ) : (
+              <div className="h-1" />
+            )}
+          </>
         )}
 
         {state.error && (
@@ -98,7 +130,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next: strin
 
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || confirmMismatch}
           className="mb-1 rounded-xl bg-maths py-[14px] text-center text-[15px] font-bold text-[#241000] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
         >
           {pending ? "Please wait…" : isLogin ? "Log in" : "Create account"}

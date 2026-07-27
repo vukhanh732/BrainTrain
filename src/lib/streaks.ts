@@ -60,9 +60,8 @@ export function computeStreakUpdate(streak: StreakState, today: string): StreakS
 }
 
 /**
- * Streaks are tracked for every user from their first session, not just premium accounts, so
- * upgrading later doesn't lose history — only the UI/API gate whether a free user can *see*
- * streak data (docs/OPEN_QUESTIONS.md #5). Call this once per completed session, any game.
+ * Streaks are tracked for every user from their first session and shown to everyone unconditionally.
+ * Call this once per completed session, any game.
  *
  * Day boundaries use UTC until per-user timezone preferences exist (build step 8); see
  * docs/OPEN_QUESTIONS.md #10.

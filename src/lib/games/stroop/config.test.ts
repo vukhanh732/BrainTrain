@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COLORS, generateTrial, incongruentChance, perTrialMs } from "./config";
+import { COLORS, generateTrial, incongruentChance, perTrialMs, targetColor, wordInstructionChance } from "./config";
 
 describe("incongruentChance", () => {
   it("ramps from 0.5 to 1 across the level range", () => {
@@ -17,9 +17,9 @@ describe("incongruentChance", () => {
 
 describe("generateTrial", () => {
   it("forces a congruent trial when the incongruency roll fails", () => {
-    // First rng() call picks the ink color, second decides incongruency (returns >= chance => congruent).
+    // rng() is called for: ink color, incongruency check (>= chance => congruent), instruction.
     const rng = (() => {
-      const values = [0, 0.999];
+      const values = [0, 0.999, 0.999];
       let i = 0;
       return () => values[i++];
     })();
@@ -28,8 +28,9 @@ describe("generateTrial", () => {
   });
 
   it("forces an incongruent trial when the incongruency roll succeeds", () => {
+    // rng() is called for: ink color, incongruency check, instruction, then word pick.
     const rng = (() => {
-      const values = [0, 0, 0];
+      const values = [0, 0, 0.999, 0];
       let i = 0;
       return () => values[i++];
     })();
@@ -43,7 +44,30 @@ describe("generateTrial", () => {
       const trial = generateTrial(3, Math.random);
       expect(names).toContain(trial.word);
       expect(names).toContain(trial.inkColor);
+      expect(["color", "word"]).toContain(trial.instruction);
     }
+  });
+});
+
+describe("wordInstructionChance", () => {
+  it("never asks for the word at Warm Up or Easy", () => {
+    expect(wordInstructionChance(1)).toBe(0);
+    expect(wordInstructionChance(2)).toBe(0);
+  });
+
+  it("ramps up from Medium onward", () => {
+    expect(wordInstructionChance(3)).toBeGreaterThan(0);
+    expect(wordInstructionChance(5)).toBeGreaterThan(wordInstructionChance(3));
+  });
+});
+
+describe("targetColor", () => {
+  it("targets the ink color for a color instruction", () => {
+    expect(targetColor({ word: "Red", inkColor: "Blue", instruction: "color" })).toBe("Blue");
+  });
+
+  it("targets the word for a word instruction", () => {
+    expect(targetColor({ word: "Red", inkColor: "Blue", instruction: "word" })).toBe("Red");
   });
 });
 

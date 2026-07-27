@@ -4,6 +4,7 @@ import { GAMES } from "@/lib/games";
 import { createClient } from "@/lib/supabase/server";
 import { AmbientBackground } from "@/components/ambient-background";
 import { Logo } from "@/components/logo-mark";
+import { CoffeeLink } from "@/components/coffee-link";
 
 const LANDING_BLOBS = [
   { colorVar: "var(--color-maths)", sizeClass: "h-85 w-85", positionClass: "-right-15 -top-20", opacityClass: "opacity-20", durationS: 17 },
@@ -11,10 +12,10 @@ const LANDING_BLOBS = [
   { colorVar: "var(--color-reaction)", sizeClass: "h-40 w-40", positionClass: "left-10 top-1/2", opacityClass: "opacity-10", durationS: 22, delayS: 8 },
 ];
 
-const PREMIUM_FEATURES = [
+const HIGHLIGHTS = [
   {
-    title: "Game customization",
-    desc: "Tune difficulty, round length, and content for every game.",
+    title: "Brain Elo",
+    desc: "A real, persistent rank that grinds like ranked play — the higher you climb, the harder it is to gain.",
     colorVar: "var(--color-maths)",
   },
   {
@@ -23,19 +24,14 @@ const PREMIUM_FEATURES = [
     colorVar: "var(--color-memory)",
   },
   {
-    title: "Daily challenge",
-    desc: "A fresh quest every day, with live progress and a celebration on completion.",
+    title: "Detailed insights",
+    desc: "Per-game trends, your strongest and weakest categories, and concrete suggestions on what to train next.",
     colorVar: "var(--color-focus)",
   },
   {
-    title: "Email reminders",
-    desc: "A gentle nudge at the time of day you actually play.",
+    title: "Global leaderboard",
+    desc: "See where you rank against everyone else training, opt-in any time.",
     colorVar: "var(--color-pattern)",
-  },
-  {
-    title: "On-demand insights",
-    desc: "Best category, biggest improvement, and your best time of day — any range, any time.",
-    colorVar: "var(--color-reaction)",
   },
 ];
 
@@ -61,9 +57,10 @@ export default async function LandingPage() {
           <a href="#games" className="text-sm font-semibold text-text-dim transition-colors hover:text-text">
             Games
           </a>
-          <a href="#premium" className="text-sm font-semibold text-text-dim transition-colors hover:text-text">
-            Premium
+          <a href="#highlights" className="text-sm font-semibold text-text-dim transition-colors hover:text-text">
+            Features
           </a>
+          <CoffeeLink />
           <Link href="/login" className="text-sm font-semibold text-text-dim transition-colors hover:text-text">
             Log in
           </Link>
@@ -88,8 +85,7 @@ export default async function LandingPage() {
           </h1>
           <p className="mb-8 max-w-[480px] text-[17px] leading-relaxed text-text-dim">
             Five fast, gamified games for math, memory, focus, patterns, and reaction time. Every
-            game, free forever — upgrade only if you want streaks, daily quests, and deeper
-            insights.
+            game, every feature, free forever — no trial, no paywall, no catch.
           </p>
           <div className="flex flex-wrap gap-3.5">
             <Link
@@ -99,10 +95,10 @@ export default async function LandingPage() {
               Start training free
             </Link>
             <a
-              href="#premium"
-              className="rounded-2xl border-2 border-white/20 px-6.5 py-3.5 text-base font-bold text-text transition-colors hover:border-[#FFD76A]"
+              href="#highlights"
+              className="rounded-2xl border-2 border-white/20 px-6.5 py-3.5 text-base font-bold text-text transition-colors hover:border-white/40"
             >
-              See Premium
+              See what&apos;s included
             </a>
           </div>
         </div>
@@ -115,7 +111,7 @@ export default async function LandingPage() {
             All 5 games. Zero cost. No catch.
           </h2>
           <p className="mx-auto max-w-[520px] text-[15px] text-text-dim">
-            No trial, no ad walls, no paywalled games — ever. Premium only adds extras on top.
+            No trial, no ad walls, no paywalled games — ever. Nothing to unlock.
           </p>
         </div>
 
@@ -143,32 +139,26 @@ export default async function LandingPage() {
         </div>
       </div>
 
-      <div id="premium" className="relative z-10 mx-auto max-w-[1280px] px-8 pb-24">
+      <div id="highlights" className="relative z-10 mx-auto max-w-[1280px] px-8 pb-24">
         <div className="mb-12 text-center">
-          <div className="mb-3 text-xs font-bold tracking-wide text-[#FFD76A]">
-            BRAIN TRAINER PREMIUM
+          <div className="mb-3 text-xs font-bold tracking-wide text-memory">
+            ALL INCLUDED
           </div>
           <h2 className="mb-3 font-display text-4xl font-semibold text-text">
-            Unlock the tools that make progress stick.
+            The tools that make progress stick.
           </h2>
           <p className="mx-auto max-w-[540px] text-[15px] text-text-dim">
-            The games are free forever. These extras help you build a habit — and see how much
-            you&apos;re improving.
+            No upgrade required — every one of these ships free with your account.
           </p>
         </div>
 
-        <div className="mb-5 grid grid-cols-1 gap-4.5 sm:grid-cols-2 lg:grid-cols-3">
-          {PREMIUM_FEATURES.map((f) => (
+        <div className="mb-5 grid grid-cols-1 gap-4.5 sm:grid-cols-2 lg:grid-cols-4">
+          {HIGHLIGHTS.map((f) => (
             <div
               key={f.title}
-              className="flex flex-col gap-3 rounded-[20px] border border-[#FFD76A]/15 bg-surface p-6 transition-transform hover:-translate-y-1"
+              className="flex flex-col gap-3 rounded-[20px] border border-white/[0.08] bg-surface p-6 transition-transform hover:-translate-y-1"
             >
-              <div className="flex items-center justify-between">
-                <div className="h-8 w-8 rounded-[10px] opacity-85" style={{ background: f.colorVar }} />
-                <div className="rounded-full bg-gradient-to-br from-premium-from to-premium-to px-2.5 py-1 text-[10px] font-bold text-[#3a1c00]">
-                  PRO
-                </div>
-              </div>
+              <div className="h-8 w-8 rounded-[10px] opacity-85" style={{ background: f.colorVar }} />
               <div className="font-display text-base font-semibold text-text">{f.title}</div>
               <div className="text-[13px] leading-relaxed text-text-dim">{f.desc}</div>
             </div>
@@ -193,9 +183,12 @@ export default async function LandingPage() {
         </div>
       </div>
 
-      <div className="mx-auto flex max-w-[1280px] items-center justify-between border-t border-white/[0.08] px-8 py-8">
+      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] px-8 py-8">
         <Logo size={22} textClassName="text-base text-text-dim" />
-        <div className="text-[13px] text-text-faint">© 2026 Brain Trainer. Five games, free forever.</div>
+        <div className="flex items-center gap-4">
+          <div className="text-[13px] text-text-faint">© 2026 Brain Trainer. Five games, free forever.</div>
+          <CoffeeLink />
+        </div>
       </div>
     </div>
   );

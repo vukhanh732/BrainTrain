@@ -4,10 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GameShell } from "@/components/game-shell";
 import { EloDeltaPill } from "@/components/elo-delta-pill";
+import { GameSettingPicker } from "@/components/game-setting-picker";
 import { recordGameSession } from "@/lib/game-session";
+import { loadPersistedNumber, savePersistedNumber } from "@/lib/persisted-setting";
 import {
   GO_RATIO,
   ROUND_DURATION_MS,
+  ROUND_DURATION_OPTIONS_MS,
   TIER_LABELS,
   interTrialGapMs,
   responseWindowMs,
@@ -46,6 +49,7 @@ export function GoNoGoGame({
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("pre");
   const [selectedLevel, setSelectedLevel] = useState(initialDifficultyLevel);
+  const [roundDurationMs, setRoundDurationMs] = useState(ROUND_DURATION_MS);
   const [score, setScore] = useState(0);
   const [remainingMs, setRemainingMs] = useState(ROUND_DURATION_MS);
   const [stimulus, setStimulus] = useState<Stimulus>(null);
@@ -54,6 +58,7 @@ export function GoNoGoGame({
   const [submitting, setSubmitting] = useState(false);
 
   const playedLevelRef = useRef(selectedLevel);
+  const roundDurationMsRef = useRef(roundDurationMs);
   const roundActiveRef = useRef(false);
   const startTimeRef = useRef(0);
   const trialRef = useRef<{ type: "go" | "nogo"; shownAt: number; resolved: boolean } | null>(null);
@@ -65,6 +70,12 @@ export function GoNoGoGame({
     reactionTimes: [],
   });
   const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  useEffect(() => {
+    // One-time read from localStorage on mount to restore a player's last customization.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRoundDurationMs(loadPersistedNumber("go-no-go:roundDurationMs", ROUND_DURATION_MS));
+  }, []);
 
   const clearAllTimers = useCallback(() => {
     timersRef.current.forEach(clearTimeout);
@@ -131,8 +142,9 @@ export function GoNoGoGame({
         gameId: "go_no_go",
         score: finalScore,
         accuracy,
-        durationMs: ROUND_DURATION_MS,
+        durationMs: roundDurationMsRef.current,
         difficultyLevel: playedLevelRef.current,
+        settingsUsed: { roundDurationMs: roundDurationMsRef.current },
       });
       setResults({
         score: finalScore,
@@ -153,7 +165,7 @@ export function GoNoGoGame({
     if (phase !== "play") return;
     const interval = setInterval(() => {
       const elapsed = performance.now() - startTimeRef.current;
-      const remaining = ROUND_DURATION_MS - elapsed;
+      const remaining = roundDurationMsRef.current - elapsed;
       setRemainingMs(Math.max(0, remaining));
       if (remaining <= 0 && roundActiveRef.current) {
         endRound();
@@ -166,6 +178,7 @@ export function GoNoGoGame({
 
   function startRound() {
     playedLevelRef.current = selectedLevel;
+    roundDurationMsRef.current = roundDurationMs;
     countsRef.current = {
       correctGo: 0,
       missedGo: 0,
@@ -177,7 +190,7 @@ export function GoNoGoGame({
     setLastReactionLabel("—");
     setResults(null);
     startTimeRef.current = performance.now();
-    setRemainingMs(ROUND_DURATION_MS);
+    setRemainingMs(roundDurationMs);
     roundActiveRef.current = true;
     setPhase("play");
     scheduleNextTrial();
@@ -214,7 +227,7 @@ export function GoNoGoGame({
       phase={phase}
       accentColorVar={ACCENT}
       onQuit={quit}
-      totalSeconds={ROUND_DURATION_MS / 1000}
+      totalSeconds={roundDurationMs / 1000}
       remainingSeconds={remainingMs / 1000}
       score={score}
     >
@@ -262,6 +275,18 @@ export function GoNoGoGame({
                 );
               })}
             </div>
+            <GameSettingPicker
+              label="Round length"
+              options={ROUND_DURATION_OPTIONS_MS}
+              selected={roundDurationMs}
+              onSelect={(ms) => {
+                setRoundDurationMs(ms);
+                savePersistedNumber("go-no-go:roundDurationMs", ms);
+              }}
+              accentColorVar={ACCENT}
+              accentTextColor="#001d33"
+              formatOption={(ms) => `${ms / 1000}s`}
+            />
           </div>
           <button
             type="button"

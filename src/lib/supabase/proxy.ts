@@ -18,7 +18,7 @@ const PROTECTED_PREFIXES = [
  *
  * Route protection here is an optimistic check for UX (fast redirect, no page flash). The real
  * authorization boundary is Supabase RLS + server-side checks in each route/action — this must
- * never be the only gate for premium features.
+ * never be the only gate for protected data.
  */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });

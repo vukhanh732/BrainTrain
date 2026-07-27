@@ -25,10 +25,9 @@ export interface RecordSessionResult {
 
 /**
  * The single write path for "a round finished" across all 5 games. User identity always comes
- * from the server-side session (never trust a client-supplied user id) — this is also the
- * boundary where free vs. premium settings enforcement will happen once game customization
- * ships (build step 6): a free user's settingsUsed must be coerced to the fixed defaults here,
- * not just hidden in the UI.
+ * from the server-side session (never trust a client-supplied user id). settingsUsed is stored
+ * as-is for Insights to read back later — round duration/lives/pace never affect scoring, only
+ * accuracy and difficulty level do.
  */
 export async function recordGameSession(input: RecordSessionInput): Promise<RecordSessionResult> {
   const supabase = await createClient();
@@ -75,8 +74,12 @@ export async function recordGameSession(input: RecordSessionInput): Promise<Reco
   );
 
   const brainScore = await recomputeBrainScore(supabase, user.id);
-  const sessionCategoryScore = categoryScore(input.accuracy, input.difficultyLevel);
-  const { elo: brainElo, delta: eloDelta } = await updateBrainElo(supabase, user.id, sessionCategoryScore);
+  const { elo: brainElo, delta: eloDelta } = await updateBrainElo(
+    supabase,
+    user.id,
+    input.accuracy,
+    input.difficultyLevel
+  );
   await recordPlayForStreak(supabase, user.id);
 
   return { isNewBest, nextDifficultyLevel: newLevel, brainScore, brainElo, eloDelta };
@@ -116,7 +119,8 @@ async function recomputeBrainScore(
 async function updateBrainElo(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string,
-  sessionCategoryScore: number
+  accuracy: number,
+  difficultyLevel: number
 ): Promise<{ elo: number; delta: number }> {
   const { data: profile } = await supabase
     .from("user_profiles")
@@ -125,7 +129,7 @@ async function updateBrainElo(
     .maybeSingle();
 
   const currentElo = profile?.brain_elo ?? 0;
-  const delta = eloDeltaForSession(sessionCategoryScore, currentElo);
+  const delta = eloDeltaForSession(accuracy, difficultyLevel, currentElo);
   const nextElo = Math.max(0, currentElo + delta);
 
   await supabase

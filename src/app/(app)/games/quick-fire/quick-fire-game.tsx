@@ -4,15 +4,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GameShell } from "@/components/game-shell";
 import { EloDeltaPill } from "@/components/elo-delta-pill";
+import { GameSettingPicker } from "@/components/game-setting-picker";
 import { recordGameSession } from "@/lib/game-session";
+import { loadPersistedNumber, savePersistedNumber } from "@/lib/persisted-setting";
 import {
   generateProblem,
   MAX_ENTRY_LENGTH,
   MODES,
-  nextRoundLevel,
   perProblemMs,
+  pointsForAnswer,
   ROUND_DURATION_MS,
+  ROUND_DURATION_OPTIONS_MS,
   STARTING_LIVES,
+  STARTING_LIVES_OPTIONS,
   TIER_LABELS,
   type Mode,
   type Problem,
@@ -42,6 +46,8 @@ export function QuickFireGame({
   const [phase, setPhase] = useState<Phase>("pre");
   const [selectedLevel, setSelectedLevel] = useState(initialDifficultyLevel);
   const [selectedMode, setSelectedMode] = useState<Mode>("mixed");
+  const [roundDurationMs, setRoundDurationMs] = useState(ROUND_DURATION_MS);
+  const [startingLives, setStartingLives] = useState(STARTING_LIVES);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [entry, setEntry] = useState("");
   const [lives, setLives] = useState(STARTING_LIVES);
@@ -51,23 +57,35 @@ export function QuickFireGame({
   const [problemWindowMs, setProblemWindowMs] = useState(0);
   const [results, setResults] = useState<ResultsData | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<{ kind: "correct" | "wrong"; nonce: number } | null>(null);
+  const [feedback, setFeedback] = useState<{ kind: "correct" | "wrong"; nonce: number; points?: number } | null>(
+    null
+  );
 
   const roundActiveRef = useRef(false);
   const startTimeRef = useRef(0);
   const roundLevelRef = useRef(selectedLevel);
   const playedLevelRef = useRef(selectedLevel);
   const modeRef = useRef(selectedMode);
-  const correctStreakRef = useRef(0);
-  const wrongStreakRef = useRef(0);
+  const roundDurationMsRef = useRef(roundDurationMs);
+  const startingLivesRef = useRef(startingLives);
   const countsRef = useRef({ correct: 0, wrong: 0 });
+  const scoreRef = useRef(0);
   const problemDeadlineRef = useRef(0);
+  const problemWindowMsRef = useRef(0);
   const feedbackNonceRef = useRef(0);
   const feedbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const triggerFeedback = useCallback((kind: "correct" | "wrong") => {
+  useEffect(() => {
+    // One-time read from localStorage on mount to restore a player's last customization — the
+    // textbook "synchronize with an external system" effect use case, not derived render state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRoundDurationMs(loadPersistedNumber("quick-fire:roundDurationMs", ROUND_DURATION_MS));
+    setStartingLives(loadPersistedNumber("quick-fire:startingLives", STARTING_LIVES));
+  }, []);
+
+  const triggerFeedback = useCallback((kind: "correct" | "wrong", points?: number) => {
     feedbackNonceRef.current += 1;
-    setFeedback({ kind, nonce: feedbackNonceRef.current });
+    setFeedback({ kind, nonce: feedbackNonceRef.current, points });
     if (feedbackTimeoutRef.current) clearTimeout(feedbackTimeoutRef.current);
     feedbackTimeoutRef.current = setTimeout(() => setFeedback(null), 380);
   }, []);
@@ -90,13 +108,18 @@ export function QuickFireGame({
     try {
       const outcome = await recordGameSession({
         gameId: "quick_fire",
-        score: correct,
+        score: scoreRef.current,
         accuracy,
-        durationMs: ROUND_DURATION_MS,
+        durationMs: roundDurationMsRef.current,
         difficultyLevel: playedLevelRef.current,
+        settingsUsed: {
+          mode: modeRef.current,
+          roundDurationMs: roundDurationMsRef.current,
+          startingLives: startingLivesRef.current,
+        },
       });
       setResults({
-        score: correct,
+        score: scoreRef.current,
         accuracyPct: Math.round(accuracy * 100),
         solved: correct,
         isNewBest: outcome.isNewBest,
@@ -111,6 +134,7 @@ export function QuickFireGame({
   const nextProblem = useCallback(() => {
     const windowMs = perProblemMs(roundLevelRef.current);
     problemDeadlineRef.current = performance.now() + windowMs;
+    problemWindowMsRef.current = windowMs;
     setProblemWindowMs(windowMs);
     setProblemRemainingMs(windowMs);
     setEntry("");
@@ -119,9 +143,6 @@ export function QuickFireGame({
 
   const registerMiss = useCallback(() => {
     countsRef.current.wrong += 1;
-    wrongStreakRef.current += 1;
-    correctStreakRef.current = 0;
-    roundLevelRef.current = nextRoundLevel(roundLevelRef.current, 0, wrongStreakRef.current);
 
     const nextLives = Math.max(0, lives - 1);
     setLives(nextLives);
@@ -132,7 +153,7 @@ export function QuickFireGame({
     if (phase !== "play") return;
     const interval = setInterval(() => {
       const elapsed = performance.now() - startTimeRef.current;
-      const remaining = ROUND_DURATION_MS - elapsed;
+      const remaining = roundDurationMsRef.current - elapsed;
       setRemainingMs(Math.max(0, remaining));
       if (remaining <= 0) {
         endRound();
@@ -152,18 +173,19 @@ export function QuickFireGame({
 
   function startRound() {
     countsRef.current = { correct: 0, wrong: 0 };
-    correctStreakRef.current = 0;
-    wrongStreakRef.current = 0;
+    scoreRef.current = 0;
     roundLevelRef.current = selectedLevel;
     playedLevelRef.current = selectedLevel;
     modeRef.current = selectedMode;
+    roundDurationMsRef.current = roundDurationMs;
+    startingLivesRef.current = startingLives;
     setScore(0);
-    setLives(STARTING_LIVES);
+    setLives(startingLives);
     setResults(null);
     setFeedback(null);
     nextProblem();
     startTimeRef.current = performance.now();
-    setRemainingMs(ROUND_DURATION_MS);
+    setRemainingMs(roundDurationMs);
     roundActiveRef.current = true;
     setPhase("play");
   }
@@ -175,23 +197,28 @@ export function QuickFireGame({
       return;
     }
     if (key === "✓") {
-      submit();
+      submitAnswer(entry);
       return;
     }
-    setEntry((e) => (e.length < MAX_ENTRY_LENGTH ? e + key : e));
+    const next = entry.length < MAX_ENTRY_LENGTH ? entry + key : entry;
+    setEntry(next);
+    // Auto-advance the moment the typed value matches the answer — no need to press ✓.
+    if (problem && next !== "" && Number(next) === problem.answer) {
+      submitAnswer(next);
+    }
   }
 
-  function submit() {
-    if (!problem || entry === "" || !roundActiveRef.current) return;
-    const isCorrect = Number(entry) === problem.answer;
+  function submitAnswer(value: string) {
+    if (!problem || value === "" || !roundActiveRef.current) return;
+    const isCorrect = Number(value) === problem.answer;
 
     if (isCorrect) {
+      const remainingMs = problemDeadlineRef.current - performance.now();
+      const points = pointsForAnswer(remainingMs, problemWindowMsRef.current);
       countsRef.current.correct += 1;
-      correctStreakRef.current += 1;
-      wrongStreakRef.current = 0;
-      roundLevelRef.current = nextRoundLevel(roundLevelRef.current, correctStreakRef.current, 0);
-      setScore((s) => s + 1);
-      triggerFeedback("correct");
+      scoreRef.current += points;
+      setScore(scoreRef.current);
+      triggerFeedback("correct", points);
       nextProblem();
     } else {
       registerMiss();
@@ -225,7 +252,7 @@ export function QuickFireGame({
       phase={phase}
       accentColorVar={ACCENT}
       onQuit={quit}
-      totalSeconds={ROUND_DURATION_MS / 1000}
+      totalSeconds={roundDurationMs / 1000}
       remainingSeconds={remainingMs / 1000}
       score={score}
     >
@@ -250,8 +277,8 @@ export function QuickFireGame({
             </div>
             <h1 className="font-display text-[28px] font-bold text-text">Mental Maths Training</h1>
             <p className="max-w-70 text-[13.5px] leading-relaxed text-text-dim">
-              Solve as many arithmetic problems as you can before the clock — and each
-              problem&apos;s own countdown — run out.
+              Solve as many arithmetic problems as you can before the clock runs out. Answer fast
+              for bonus points — each problem gives you a generous window, but speed pays off.
             </p>
             <StatPill label="Best Score" value={String(bestScore)} />
             <div className="mt-1 flex flex-wrap justify-center gap-1.5">
@@ -294,6 +321,31 @@ export function QuickFireGame({
                 );
               })}
             </div>
+            <div className="mt-1 flex flex-wrap justify-center gap-4">
+              <GameSettingPicker
+                label="Round length"
+                options={ROUND_DURATION_OPTIONS_MS}
+                selected={roundDurationMs}
+                onSelect={(ms) => {
+                  setRoundDurationMs(ms);
+                  savePersistedNumber("quick-fire:roundDurationMs", ms);
+                }}
+                accentColorVar={ACCENT}
+                accentTextColor={ACCENT_TEXT}
+                formatOption={(ms) => `${ms / 1000}s`}
+              />
+              <GameSettingPicker
+                label="Lives"
+                options={STARTING_LIVES_OPTIONS}
+                selected={startingLives}
+                onSelect={(n) => {
+                  setStartingLives(n);
+                  savePersistedNumber("quick-fire:startingLives", n);
+                }}
+                accentColorVar={ACCENT}
+                accentTextColor={ACCENT_TEXT}
+              />
+            </div>
           </div>
           <button
             type="button"
@@ -309,7 +361,18 @@ export function QuickFireGame({
       {phase === "play" && problem && (
         <div className="flex flex-1 flex-col">
           <div className="flex flex-1 flex-col items-center justify-center gap-2">
-            <div className="text-xs font-bold tracking-wide text-text-faint">SCORE {score}</div>
+            <div className="flex items-center gap-2 text-xs font-bold tracking-wide text-text-faint">
+              <span>SCORE {score}</span>
+              {feedback?.kind === "correct" && feedback.points !== undefined && (
+                <span
+                  key={feedback.nonce}
+                  className="feedback-pop text-[13px]"
+                  style={{ color: "var(--color-memory)" }}
+                >
+                  +{feedback.points}
+                </span>
+              )}
+            </div>
             <div
               key={feedback?.nonce ?? "idle"}
               className={`font-sans text-[64px] font-extrabold tabular-nums ${
@@ -344,7 +407,7 @@ export function QuickFireGame({
               />
             </div>
             <div className="mt-1 flex gap-1.5">
-              {Array.from({ length: STARTING_LIVES }).map((_, i) => (
+              {Array.from({ length: startingLives }).map((_, i) => (
                 <div
                   key={i}
                   className="h-2.5 w-2.5 rounded-full"

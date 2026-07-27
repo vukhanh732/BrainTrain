@@ -1,11 +1,12 @@
 # Brain Trainer
 
-Gamified brain-training web app: 5 free-forever games (math, memory, focus, pattern
-recognition, reaction), a single premium tier (streaks, customization, daily challenge, email
-reminders, on-demand insights), and a global/per-game leaderboard.
+Gamified brain-training web app, free forever: 5 games (math, memory, focus, pattern
+recognition, reaction), streaks, per-game customization, detailed insights, Brain Elo ranking,
+and a global/per-game leaderboard. No paid tier — an optional Buy Me a Coffee link is the only
+monetization.
 
-- **Stack**: Next.js 16 (App Router, TypeScript), Tailwind CSS v4, Supabase (Auth + Postgres),
-  Stripe (billing, not wired yet), Resend (email, not wired yet), Recharts (stats, not wired yet).
+- **Stack**: Next.js 16 (App Router, TypeScript), Tailwind CSS v4, Supabase (Auth + Postgres).
+  Charts are hand-built inline SVG, no charting library dependency.
 - **Design source**: `design/` — mockups exported as `.dc.html`, not runnable code. The palette,
   fonts, and component shapes in `src/app/globals.css` and the UI components are derived from
   `design/Brain Trainer - Design System.dc.html`.
@@ -37,18 +38,17 @@ games via headless-browser smoke tests — see docs/OPEN_QUESTIONS.md for what e
 
 ## Status
 
-Build proceeding through the step order in the original spec:
-
 1. ✅ Project scaffold + Supabase auth + protected routes + empty dashboard shell
 2. ✅ Database schema + Go/No-Go working end-to-end, verified against a real Supabase project
    — this was the checkpoint you asked to review
 3. ✅ Remaining four free games (Quick Fire, Recall Sprint, Stroop Test, Matrix Puzzle), all
    verified end-to-end against a real Supabase project
 4. ✅ Leaderboard (global rank stat, dashboard preview card, full `/leaderboard` page, opt-in flow)
-5. Stripe (checkpoint — review before continuing)
-6. Game customization
-7. Streaks
-8. Email reminders
-9. Insights engine
-10. Daily Challenge
-11. Final polish pass
+5. ✅ Free-forever pivot — dropped the planned Stripe paid tier entirely; every feature (streaks,
+   customization, insights) is unlocked for every account. Optional Buy Me a Coffee link instead,
+   see `docs/OPEN_QUESTIONS.md`.
+6. ✅ Game customization (round length/lives/pace per game, free for everyone)
+7. ✅ Streaks (current/longest streak, weekly-refill freeze)
+8. ✅ Insights engine (per-game deep stats + overall profile view, Elo-over-time chart, best
+   time of day, ranked improvement suggestions — `/insights`, unit-tested)
+9. Final polish pass

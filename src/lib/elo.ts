@@ -7,6 +7,8 @@
  * `user_profiles.brain_score`; it lives in its own `brain_elo` column (see
  * supabase/migrations/0009_brain_elo.sql) and only ever changes by that delta.
  */
+import { MAX_DIFFICULTY_LEVEL, MIN_DIFFICULTY_LEVEL } from "@/lib/scoring";
+
 export interface EloTier {
   id: string;
   label: string;
@@ -93,31 +95,44 @@ function tierIndexForScore(score: number): number {
  * TIER_DIMINISH_RATE, so the same "perfect game" is worth much less near the top — the real
  * mechanism behind "the higher the rank, the harder it is to climb." */
 export const BASE_ELO_GAIN = 24;
-/** Below this fraction of a perfect categoryScore, a session costs Elo instead of earning it —
- * ranked has to have real stakes, not just a one-way meter. */
+/** Below this accuracy, a session costs Elo instead of earning it — ranked has to have real
+ * stakes, not just a one-way meter. */
 export const PASS_THRESHOLD = 0.4;
 export const TIER_DIMINISH_RATE = 0.4;
 export const MAX_SESSION_LOSS = 12;
 
+/** Difficulty is a separate stakes multiplier from accuracy, not folded into it — a flawless Warm
+ * Up run should never out-earn a solid Expert run. Picking a harder tier raises both the gain on
+ * a good session and the loss on a bad one, like choosing higher stakes at the table. */
+const MIN_DIFFICULTY_MULTIPLIER = 0.5;
+const MAX_DIFFICULTY_MULTIPLIER = 1.8;
+
+function difficultyMultiplier(difficultyLevel: number): number {
+  const clamped = Math.max(MIN_DIFFICULTY_LEVEL, Math.min(MAX_DIFFICULTY_LEVEL, difficultyLevel));
+  const t = (clamped - MIN_DIFFICULTY_LEVEL) / (MAX_DIFFICULTY_LEVEL - MIN_DIFFICULTY_LEVEL);
+  return MIN_DIFFICULTY_MULTIPLIER + (MAX_DIFFICULTY_MULTIPLIER - MIN_DIFFICULTY_MULTIPLIER) * t;
+}
+
 /**
  * Elo only ever moves by this session-to-session delta — it is never recomputed from scratch the
  * way Brain Score is, which is what makes it a real accumulated rank instead of a live snapshot.
- * `categoryScore0to1000` is that session's own categoryScore() (scoring.ts), and `currentElo` is
- * the Elo the player is climbing from, so the diminishing-returns tier lookup reflects where
- * they actually are on the ladder right now.
+ * `accuracy` (0-1) decides whether the session gains or loses Elo at all; `difficultyLevel` (1-5,
+ * the tier actually played) scales how much by; `currentElo` is the Elo the player is climbing
+ * from, so the diminishing-returns tier lookup reflects where they actually are on the ladder.
  */
-export function eloDeltaForSession(categoryScore0to1000: number, currentElo: number): number {
-  const performance = clamp01(categoryScore0to1000 / 1000);
+export function eloDeltaForSession(accuracy: number, difficultyLevel: number, currentElo: number): number {
+  const performance = clamp01(accuracy);
   const tierIndex = tierIndexForScore(Math.max(0, currentElo));
   const diminish = 1 / (1 + tierIndex * TIER_DIMINISH_RATE);
+  const stakes = difficultyMultiplier(difficultyLevel);
 
   if (performance < PASS_THRESHOLD) {
     const lossFactor = (PASS_THRESHOLD - performance) / PASS_THRESHOLD;
-    return -Math.round(MAX_SESSION_LOSS * lossFactor);
+    return -Math.round(MAX_SESSION_LOSS * lossFactor * stakes);
   }
 
   const aboveThreshold = (performance - PASS_THRESHOLD) / (1 - PASS_THRESHOLD);
-  const gain = Math.round(BASE_ELO_GAIN * diminish * aboveThreshold);
+  const gain = Math.round(BASE_ELO_GAIN * diminish * aboveThreshold * stakes);
   return Math.max(1, gain);
 }
 

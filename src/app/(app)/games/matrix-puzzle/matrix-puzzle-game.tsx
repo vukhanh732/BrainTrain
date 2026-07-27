@@ -4,11 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GameShell } from "@/components/game-shell";
 import { EloDeltaPill } from "@/components/elo-delta-pill";
+import { GameSettingPicker } from "@/components/game-setting-picker";
 import { recordGameSession } from "@/lib/game-session";
+import { loadPersistedNumber, savePersistedNumber } from "@/lib/persisted-setting";
 import {
   COLOR_VARS,
   generatePuzzle,
   ROUND_DURATION_MS,
+  ROUND_DURATION_OPTIONS_MS,
   TIER_LABELS,
   type Cell,
   type Puzzle,
@@ -37,6 +40,7 @@ export function MatrixPuzzleGame({
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("pre");
   const [selectedLevel, setSelectedLevel] = useState(initialDifficultyLevel);
+  const [roundDurationMs, setRoundDurationMs] = useState(ROUND_DURATION_MS);
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
@@ -47,8 +51,15 @@ export function MatrixPuzzleGame({
   const roundActiveRef = useRef(false);
   const startTimeRef = useRef(0);
   const playedLevelRef = useRef(selectedLevel);
+  const roundDurationMsRef = useRef(roundDurationMs);
   const countsRef = useRef({ correct: 0, total: 0 });
   const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    // One-time read from localStorage on mount to restore a player's last customization.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRoundDurationMs(loadPersistedNumber("matrix-puzzle:roundDurationMs", ROUND_DURATION_MS));
+  }, []);
 
   const endRound = useCallback(async () => {
     if (!roundActiveRef.current) return;
@@ -64,8 +75,9 @@ export function MatrixPuzzleGame({
         gameId: "matrix_puzzle",
         score: correct,
         accuracy,
-        durationMs: ROUND_DURATION_MS,
+        durationMs: roundDurationMsRef.current,
         difficultyLevel: playedLevelRef.current,
+        settingsUsed: { roundDurationMs: roundDurationMsRef.current },
       });
       setResults({
         score: correct,
@@ -84,7 +96,7 @@ export function MatrixPuzzleGame({
     if (phase !== "play") return;
     const interval = setInterval(() => {
       const elapsed = performance.now() - startTimeRef.current;
-      const remaining = ROUND_DURATION_MS - elapsed;
+      const remaining = roundDurationMsRef.current - elapsed;
       setRemainingMs(Math.max(0, remaining));
       if (remaining <= 0) endRound();
     }, 100);
@@ -97,13 +109,14 @@ export function MatrixPuzzleGame({
 
   function startRound() {
     playedLevelRef.current = selectedLevel;
+    roundDurationMsRef.current = roundDurationMs;
     countsRef.current = { correct: 0, total: 0 };
     setScore(0);
     setResults(null);
     setPicked(null);
     setPuzzle(generatePuzzle(selectedLevel));
     startTimeRef.current = performance.now();
-    setRemainingMs(ROUND_DURATION_MS);
+    setRemainingMs(roundDurationMs);
     roundActiveRef.current = true;
     setPhase("play");
   }
@@ -135,7 +148,7 @@ export function MatrixPuzzleGame({
       phase={phase}
       accentColorVar={ACCENT}
       onQuit={quit}
-      totalSeconds={ROUND_DURATION_MS / 1000}
+      totalSeconds={roundDurationMs / 1000}
       remainingSeconds={remainingMs / 1000}
       score={score}
     >
@@ -183,6 +196,18 @@ export function MatrixPuzzleGame({
                 );
               })}
             </div>
+            <GameSettingPicker
+              label="Round length"
+              options={ROUND_DURATION_OPTIONS_MS}
+              selected={roundDurationMs}
+              onSelect={(ms) => {
+                setRoundDurationMs(ms);
+                savePersistedNumber("matrix-puzzle:roundDurationMs", ms);
+              }}
+              accentColorVar={ACCENT}
+              accentTextColor={ACCENT_TEXT}
+              formatOption={(ms) => `${ms / 1000}s`}
+            />
           </div>
           <button
             type="button"

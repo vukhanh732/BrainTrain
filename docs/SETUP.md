@@ -27,18 +27,11 @@ checklist for turning it into something that actually runs against real services
 6. Auth -> URL Configuration: set Site URL to `http://localhost:3000` for dev (add your Vercel
    production URL later too).
 
-## 2. Stripe (only needed starting at build step 5)
+## 2. Buy Me a Coffee (optional)
 
-Not needed yet. When we get there: create a Product + Price (monthly and/or annual) in the
-Stripe Dashboard, and set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
-`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, and the Price ID(s) as env vars. You said you'll create
-the account and add these to Vercel/Supabase yourself — the code will just read
-`process.env.*`.
-
-## 3. Resend (only needed starting at build step 8)
-
-Not needed yet. When we get there: create a Resend account + verified sending domain, set
-`RESEND_API_KEY`.
+The app is free forever — no billing provider needed. If you want the donation link in the nav
+and footer to appear, create a page at https://buymeacoffee.com (or Ko-fi, etc) and set
+`NEXT_PUBLIC_BUY_ME_A_COFFEE_URL` to its URL. Leave it unset and the link simply doesn't render.
 
 ## Running locally
 

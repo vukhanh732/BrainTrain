@@ -4,13 +4,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GameShell } from "@/components/game-shell";
 import { EloDeltaPill } from "@/components/elo-delta-pill";
+import { GameSettingPicker } from "@/components/game-setting-picker";
 import { recordGameSession } from "@/lib/game-session";
+import { loadPersistedNumber, savePersistedNumber } from "@/lib/persisted-setting";
 import {
   COLORS,
   generateTrial,
   perTrialMs,
   ROUND_DURATION_MS,
+  ROUND_DURATION_OPTIONS_MS,
   STARTING_LIVES,
+  STARTING_LIVES_OPTIONS,
+  targetColor,
   TIER_LABELS,
   type Trial,
 } from "@/lib/games/stroop/config";
@@ -39,6 +44,8 @@ export function StroopTestGame({
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("pre");
   const [selectedLevel, setSelectedLevel] = useState(initialDifficultyLevel);
+  const [roundDurationMs, setRoundDurationMs] = useState(ROUND_DURATION_MS);
+  const [startingLives, setStartingLives] = useState(STARTING_LIVES);
   const [trial, setTrial] = useState<Trial | null>(null);
   const [lives, setLives] = useState(STARTING_LIVES);
   const [score, setScore] = useState(0);
@@ -52,11 +59,20 @@ export function StroopTestGame({
   const roundActiveRef = useRef(false);
   const startTimeRef = useRef(0);
   const playedLevelRef = useRef(selectedLevel);
+  const roundDurationMsRef = useRef(roundDurationMs);
+  const startingLivesRef = useRef(startingLives);
   const trialDeadlineRef = useRef(0);
   const trialShownAtRef = useRef(0);
   const countsRef = useRef({ correct: 0, total: 0, reactionTimes: [] as number[] });
   const feedbackNonceRef = useRef(0);
   const feedbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    // One-time read from localStorage on mount to restore a player's last customization.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRoundDurationMs(loadPersistedNumber("stroop-test:roundDurationMs", ROUND_DURATION_MS));
+    setStartingLives(loadPersistedNumber("stroop-test:startingLives", STARTING_LIVES));
+  }, []);
 
   const triggerFeedback = useCallback((kind: "correct" | "wrong") => {
     feedbackNonceRef.current += 1;
@@ -87,8 +103,12 @@ export function StroopTestGame({
         gameId: "stroop_test",
         score: correct,
         accuracy,
-        durationMs: ROUND_DURATION_MS,
+        durationMs: roundDurationMsRef.current,
         difficultyLevel: playedLevelRef.current,
+        settingsUsed: {
+          roundDurationMs: roundDurationMsRef.current,
+          startingLives: startingLivesRef.current,
+        },
       });
       setResults({
         accuracyPct: Math.round(accuracy * 100),
@@ -123,7 +143,7 @@ export function StroopTestGame({
     if (phase !== "play") return;
     const interval = setInterval(() => {
       const elapsed = performance.now() - startTimeRef.current;
-      const remaining = ROUND_DURATION_MS - elapsed;
+      const remaining = roundDurationMsRef.current - elapsed;
       setRemainingMs(Math.max(0, remaining));
       if (remaining <= 0) {
         endRound();
@@ -145,13 +165,15 @@ export function StroopTestGame({
   function startRound() {
     countsRef.current = { correct: 0, total: 0, reactionTimes: [] };
     playedLevelRef.current = selectedLevel;
+    roundDurationMsRef.current = roundDurationMs;
+    startingLivesRef.current = startingLives;
     setScore(0);
-    setLives(STARTING_LIVES);
+    setLives(startingLives);
     setResults(null);
     setFeedback(null);
     nextTrial();
     startTimeRef.current = performance.now();
-    setRemainingMs(ROUND_DURATION_MS);
+    setRemainingMs(roundDurationMs);
     roundActiveRef.current = true;
     setPhase("play");
   }
@@ -162,7 +184,7 @@ export function StroopTestGame({
       const reactionMs = performance.now() - trialShownAtRef.current;
       countsRef.current.total += 1;
       countsRef.current.reactionTimes.push(reactionMs);
-      if (colorName === trial.inkColor) {
+      if (colorName === targetColor(trial)) {
         countsRef.current.correct += 1;
         setScore((s) => s + 1);
         triggerFeedback("correct");
@@ -188,7 +210,7 @@ export function StroopTestGame({
       phase={phase}
       accentColorVar={ACCENT}
       onQuit={quit}
-      totalSeconds={ROUND_DURATION_MS / 1000}
+      totalSeconds={roundDurationMs / 1000}
       remainingSeconds={remainingMs / 1000}
       score={score}
     >
@@ -213,7 +235,8 @@ export function StroopTestGame({
             </div>
             <h1 className="font-display text-[28px] font-bold text-text">Focus Training</h1>
             <p className="max-w-70 text-[13.5px] leading-relaxed text-text-dim">
-              Tap the ink color, not the word — before your own countdown runs out.
+              Usually tap the ink color, not the word — but watch the prompt. From Medium up,
+              some trials flip and ask for the word instead, before your own countdown runs out.
             </p>
             <StatPill label="Best Score" value={String(bestScore)} />
             <div className="mt-1 flex flex-wrap justify-center gap-1.5">
@@ -236,6 +259,31 @@ export function StroopTestGame({
                 );
               })}
             </div>
+            <div className="mt-1 flex flex-wrap justify-center gap-4">
+              <GameSettingPicker
+                label="Round length"
+                options={ROUND_DURATION_OPTIONS_MS}
+                selected={roundDurationMs}
+                onSelect={(ms) => {
+                  setRoundDurationMs(ms);
+                  savePersistedNumber("stroop-test:roundDurationMs", ms);
+                }}
+                accentColorVar={ACCENT}
+                accentTextColor={ACCENT_TEXT}
+                formatOption={(ms) => `${ms / 1000}s`}
+              />
+              <GameSettingPicker
+                label="Lives"
+                options={STARTING_LIVES_OPTIONS}
+                selected={startingLives}
+                onSelect={(n) => {
+                  setStartingLives(n);
+                  savePersistedNumber("stroop-test:startingLives", n);
+                }}
+                accentColorVar={ACCENT}
+                accentTextColor={ACCENT_TEXT}
+              />
+            </div>
           </div>
           <button
             type="button"
@@ -251,6 +299,15 @@ export function StroopTestGame({
       {phase === "play" && trial && (
         <div className="flex flex-1 flex-col">
           <div className="flex flex-1 flex-col items-center justify-center gap-3">
+            <div
+              className="rounded-full px-3 py-1 text-[11px] font-bold tracking-wide"
+              style={{
+                background: trial.instruction === "word" ? "var(--color-danger)" : "var(--color-surface-raised)",
+                color: trial.instruction === "word" ? "#fff" : "var(--color-text-dim)",
+              }}
+            >
+              {trial.instruction === "word" ? "TAP THE WORD" : "TAP THE INK COLOR"}
+            </div>
             <div
               key={feedback?.nonce ?? "idle"}
               className={`font-display text-6xl font-bold ${
@@ -270,7 +327,7 @@ export function StroopTestGame({
               />
             </div>
             <div className="flex gap-1.5">
-              {Array.from({ length: STARTING_LIVES }).map((_, i) => (
+              {Array.from({ length: startingLives }).map((_, i) => (
                 <div
                   key={i}
                   className="h-2.5 w-2.5 rounded-full"

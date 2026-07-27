@@ -1,7 +1,10 @@
 import { MAX_DIFFICULTY_LEVEL, MIN_DIFFICULTY_LEVEL } from "@/lib/scoring";
 
+/** Default round duration; players can pick any of the options below via the pre-round picker. */
 export const ROUND_DURATION_MS = 45_000;
 export const GRID_SIZE = 3;
+
+export const ROUND_DURATION_OPTIONS_MS = [30_000, 45_000, 60_000, 90_000] as const;
 
 /** Same explicit start-at-a-chosen-difficulty picker every other game has. */
 export const TIER_LABELS = ["Warm Up", "Easy", "Medium", "Hard", "Expert"] as const;

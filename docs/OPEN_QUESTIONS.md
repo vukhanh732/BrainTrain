@@ -269,6 +269,129 @@ policies) — just run the two new files directly.
   asked directly, not something implemented; every game's `generate*()` function builds a fresh
   question from a random-number source each time, nothing is pre-written or stored.
 
+## Quick Fire tuning, Brain Elo stakes, per-mode ladder starts, Focus variation, game customization (2026-07-24)
+
+- **Quick Fire's Warm Up ramping into hard problems mid-round**: the actual bug was an in-round
+  streak-based auto-escalation (`nextRoundLevel`) that bumped the difficulty level up every 3
+  correct answers in a row, completely ignoring the tier you picked — 3 easy Warm Up answers in a
+  row (trivial) silently ramped you to Hard/Expert within the same round. Removed it entirely; a
+  round now stays pinned at whichever tier you picked for its whole duration. Cross-session
+  progression (which tier you start at *next* time) still comes from `nextDifficultyLevel()`
+  (`scoring.ts`), unchanged.
+- **Quick Fire redesign**: dropped the tight per-problem countdown in favor of a generous safety-
+  net window (18s down to 8s by tier, was 7s-3s) plus real speed-bonus scoring — instant answers
+  score up to 150 points, answers right at the buzzer still score a 50-point floor
+  (`pointsForAnswer()`). Typing the correct answer now auto-advances immediately, no `✓` press
+  needed (matches Drill Your Skill). Mixed mode now draws all four operators at every tier
+  (including Warm Up), relying on the existing per-operator digit tables to keep `×`/`÷` easy at
+  low levels (single-digit at Warm Up) rather than gating operators by tier.
+- **Brain Elo now has a real difficulty-stakes multiplier**, not just the indirect nudge from
+  Brain Score's blended categoryScore. `eloDeltaForSession()` signature changed from
+  `(categoryScore, currentElo)` to `(accuracy, difficultyLevel, currentElo)`: accuracy alone
+  decides whether a session gains or loses Elo (40% threshold, same as before), and
+  `difficultyMultiplier(difficultyLevel)` (0.5x at Warm Up up to 1.8x at Expert) scales the
+  *magnitude* of that gain or loss on top. A flawless Warm Up round can no longer out-earn a solid
+  Expert round — picking a harder tier is now a real risk/reward choice, not just a slightly
+  bigger accuracy bonus. Brain Score's own `categoryScore()` formula is untouched.
+- **Recall Sprint's per-mode starting length**: Cards, Images, and Names & Faces now start the
+  ladder 2 rungs below Numbers at the same tier (e.g. Warm Up: Numbers start at 6, the other three
+  start at 4) — a card/image/name is a compound symbol (out of 52/30/30 possibilities) that takes
+  more real encoding effort than a single familiar digit, which is what made "cards starting at 6"
+  feel disproportionately hard next to numbers at the same length.
+- **Focus Training (Stroop) "still easy if you just ignore the word"**: added a second instruction
+  axis — from Medium up, some trials now ask you to tap the color the *word* spells instead of the
+  ink color, shown via a "TAP THE WORD" / "TAP THE INK COLOR" badge each trial
+  (`wordInstructionChance()`, 0% at Warm Up/Easy ramping to 50/50 at Expert). This closes the
+  "never read the text" strategy that made the pure ink-matching version beatable by rote scanning.
+  The classic ink/word conflict itself (`incongruentChance`) is unchanged.
+- **Number pad inconsistency**: Recall Sprint's Numbers mode used an odd 4-column grid (0 ended up
+  stranded next to the Undo button). Switched it to the exact same 3-column calculator layout
+  Quick Fire uses (1-9, then ⌫/0/blank on the last row) so digit entry feels identical in both
+  games. Cards/Images/Names & Faces keep the flexible 4-column tile grid, since those aren't a
+  fixed 0-9 digit set.
+- **Game customization (build step 6)**: every game's pre-round screen now shows extra pickers for
+  premium accounts, gated by `getSubscriptionStatus()` passed down from each `page.tsx` as
+  `isPremium` — free accounts see a small "customizable on Premium" teaser in the same spot
+  instead. What's customizable per game, and why:
+  - **Quick Fire, Stroop Test**: round length (both) and starting lives (both) — these were
+    already flagged `// Fixed for free-tier users` in the config files from earlier sessions.
+  - **Go/No-Go, Matrix Puzzle**: round length only — neither has a "lives" concept.
+    Go/No-Go's `GO_RATIO` (go vs. no-go trial mix) was also flagged customizable in an earlier
+    comment but I left it fixed for everyone: it's a trial-balance knob, not something a player
+    would obviously want to tune themselves, and exposing it didn't seem worth the added surface
+    without a concrete request for it.
+  - **Recall Sprint**: has no fixed round duration (it's a ladder that runs until you fail), so its
+    knob is pace instead — Relaxed/Standard/Brisk multiplies `memorizeMsForLength()`'s output
+    (1.3x/1x/0.75x).
+  - **Enforcement is UI-gating only, not server-enforced per session** — deliberately. Brain Elo
+    and Brain Score both derive from accuracy + difficulty tier alone (`categoryScore()`,
+    `eloDeltaForSession()`), never from round duration, lives, or pace, so a free user hypothetically
+    forcing a custom value via devtools wouldn't gain any unfair scoring/ranking advantage — there's
+    nothing to cheat. This matches how the tier picker itself already works (client-controlled,
+    trusted because the scoring math doesn't depend on it).
+  - **Persistence is localStorage, not a DB column** — for the same reason: nothing fairness-
+    sensitive depends on these values, so there was no reason to add a migration/table for them.
+    Each game reads its saved preference once on mount (only for premium accounts) and writes on
+    every picker interaction.
+  - Every game's `settingsUsed` (the existing `game_sessions.settings_used` jsonb column) is now
+    actually populated with whatever was played, for future Insights use — it was reserved for
+    this but unused until now.
+- **Streaks (build step 7)**: already fully built when I checked — `src/lib/streaks.ts` (current/
+  longest streak, weekly-refill freeze, unit-tested) and the dashboard's Streak card (premium-
+  gated: `PRO_BADGE` for free, real numbers for premium) were both complete from an earlier
+  session. No further work was needed here; I only relabeled the dashboard's upgrade-card bullet
+  from "Custom difficulty" (misleading now that difficulty tiers are free for everyone) to "Custom
+  round settings" to match what's actually gated.
+
+## Free-forever pivot, Buy Me a Coffee link, Insights build (2026-07-25)
+
+You said to drop the premium tier entirely and go free-forever with an optional donation link,
+then asked for a very detailed Insights feature and to finish everything while you slept. No
+further questions asked — proceeded on judgment calls, logged here:
+
+- **Everything premium-gated is now free for everyone**: streaks, per-game customization
+  (round length/lives/pace), and Insights. Earlier code had `getSubscriptionStatus()` forced to
+  always return `"premium"` as a temporary preview flag (see the 2026-07-23 entry above) —
+  that flag and `src/lib/subscription.ts` are now deleted outright rather than left in place,
+  since there's no plan for a paid tier to ever flip it back.
+- **Stripe/Resend removed from the plan** — the original spec's build steps 5 (Stripe) and 8
+  (email reminders) are dropped, not deferred. `docs/SETUP.md` and `.env.local.example` no
+  longer mention Stripe or Resend. Email reminders specifically were never built and aren't
+  planned; say the word if you want them back as a non-billing feature.
+- **`buy_me_a_coffee` link**: added as `<CoffeeLink />` (`src/components/coffee-link.tsx`),
+  gated on `NEXT_PUBLIC_BUY_ME_A_COFFEE_URL` being set — renders nothing until you provide a
+  real URL, since I can't fabricate one for you (see `.env.local.example`). Shown in the app
+  nav, the landing page nav, and the landing page footer.
+- **Landing page premium section** (`src/app/page.tsx`) rewritten: the old "Premium" marketing
+  section with PRO badges and gold-bordered cards is now a plain "ALL INCLUDED" section listing
+  Brain Elo, Streaks & freezes, Detailed insights, and Global leaderboard as things every account
+  already has — no upgrade framing anywhere. The gold gradient CSS tokens (`--color-premium-from/
+  to`) are kept as-is; they're a reusable "top-tier/shiny" design token (used for the Challenger
+  Elo tier and new-personal-best star), unrelated to the removed business-model concept.
+- **`subscriptions` table/migration left in place** — dropping a DB table felt like a more
+  destructive action than what was asked ("remove gating," not "drop schema"), and it's inert
+  (nothing reads/writes it anymore). Fine to drop later via a new migration if you want the
+  schema fully clean.
+- **Insights** (`/insights`, `src/lib/insights.ts`): built as detailed per-game stats (matching
+  each game's own in-round stats screens) plus a whole-profile overview, and ranked improvement
+  suggestions, computed entirely from existing `game_sessions` rows plus a chronological replay
+  of `eloDeltaForSession` for an Elo-over-time chart — no new DB columns or migration needed.
+  Charts are hand-built inline SVG (matching the dashboard's existing `ProgressRing` pattern)
+  rather than adding a charting library dependency mid-pivot. See the code for the exact stat
+  set; ping me if you want a stat that's missing.
+
+- **Verification done, one thing needs your attention**: `npx tsc --noEmit`, `npx eslint src`,
+  and `npx vitest run` (124 tests, including 23 new ones for `src/lib/insights.ts`) all pass
+  clean. The dev server starts and every route (landing, dashboard, insights, leaderboard,
+  settings) responds without a server error. I could **not** complete a full logged-in browser
+  smoke test of Insights, though: creating a test user via the Supabase Admin API
+  (`supabase.auth.admin.createUser`, the same approach that worked on 2026-07-22) now fails with
+  `AuthApiError: invalid JWT ... unrecognized JWT kid`, while a plain `GET` to the admin users
+  endpoint with the same secret key succeeds — this points at a **project-side JWT signing keys
+  issue in your Supabase dashboard** (Authentication → JWT Keys), not a code bug; nothing in this
+  session touched auth/JWT config. Worth checking there before assuming sign-up/login are fully
+  healthy — I verified via code review and the full unit test suite instead, but a real
+  logged-in pass through `/insights` (and general login) is worth doing once you're back.
+
 Reply with corrections any time — I'll treat silence on an item as "assumption approved" once
-we reach the step that depends on it, but will call it out again at that point if it's a
-Premium-tier or billing-affecting choice.
+we reach the step that depends on it.

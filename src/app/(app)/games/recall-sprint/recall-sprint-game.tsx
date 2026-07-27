@@ -4,19 +4,31 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GameShell } from "@/components/game-shell";
 import { EloDeltaPill } from "@/components/elo-delta-pill";
+import { GameSettingPicker } from "@/components/game-setting-picker";
 import { recordGameSession } from "@/lib/game-session";
+import { loadPersistedNumber, savePersistedNumber } from "@/lib/persisted-setting";
 import {
   avatarInitials,
+  CARD_RANKS,
+  CARD_SUITS,
+  DEFAULT_PACE_MULTIPLIER,
   generateSequence,
   lengthToDifficultyLevel,
   memorizeMsForLength,
   MODES,
+  PACE_LABELS,
+  PACE_MULTIPLIERS,
   RED_SUITS,
   recallStyle,
   startingLengthForTier,
   TIER_LABELS,
   type Mode,
 } from "@/lib/games/recall-sprint/config";
+
+function paceLabelFor(multiplier: number): string {
+  const index = PACE_MULTIPLIERS.indexOf(multiplier as (typeof PACE_MULTIPLIERS)[number]);
+  return index === -1 ? `${multiplier}x` : PACE_LABELS[index];
+}
 
 type SubPhase = "pre" | "memorize" | "transition" | "recall" | "results";
 
@@ -83,10 +95,53 @@ function ItemTile({ mode, item }: { mode: Mode; item: string }) {
   );
 }
 
+/** Real card recall means picking from the whole deck, not just the cards that were shown
+ * (which turns "which cards appeared" into "what order are these known cards" — an easier,
+ * different task). Laid out as one compact row per suit (13 small rank buttons) rather than a
+ * flat 52-button grid, so the picker stays a few rows tall instead of taking over the screen. */
+function CardPalette({ onPick, onBackspace }: { onPick: (card: string) => void; onBackspace: () => void }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1">
+        {CARD_SUITS.map((suit) => (
+          <div key={suit} className="flex items-center gap-1 overflow-x-auto">
+            <div
+              className="flex h-7 w-5 shrink-0 items-center justify-center text-xs font-bold"
+              style={{ color: RED_SUITS.has(suit) ? "#e5484d" : "var(--color-text-dim)" }}
+            >
+              {suit}
+            </div>
+            {CARD_RANKS.map((rank) => (
+              <button
+                key={rank}
+                type="button"
+                onClick={() => onPick(`${rank}${suit}`)}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-surface-raised text-[10px] font-bold tabular-nums transition-transform active:scale-90"
+                style={{ color: RED_SUITS.has(suit) ? "#e5484d" : "var(--color-text)" }}
+              >
+                {rank}
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={onBackspace}
+        className="rounded-xl py-3 text-center text-sm font-bold transition-transform active:scale-95"
+        style={{ background: "var(--color-surface-raised)", color: "var(--color-text)" }}
+      >
+        ⌫ Undo
+      </button>
+    </div>
+  );
+}
+
 export function RecallSprintGame({ bestScore }: { bestScore: number }) {
   const router = useRouter();
   const [selectedMode, setSelectedMode] = useState<Mode>("numbers");
   const [selectedTier, setSelectedTier] = useState(0);
+  const [paceMultiplier, setPaceMultiplier] = useState(DEFAULT_PACE_MULTIPLIER);
   const [subPhase, setSubPhase] = useState<SubPhase>("pre");
   const [length, setLength] = useState(startingLengthForTier(0));
   const [sequence, setSequence] = useState<string[]>([]);
@@ -105,9 +160,15 @@ export function RecallSprintGame({ bestScore }: { bestScore: number }) {
   const roundActiveRef = useRef(false);
   const finishingRef = useRef(false);
   const lastClearedRef = useRef(0);
-  const memorizeMs = memorizeMsForLength(length);
+  const memorizeMs = memorizeMsForLength(length, paceMultiplier);
 
   const style = recallStyle(selectedMode);
+
+  useEffect(() => {
+    // One-time read from localStorage on mount to restore a player's last customization.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPaceMultiplier(loadPersistedNumber("recall-sprint:paceMultiplier", DEFAULT_PACE_MULTIPLIER));
+  }, []);
 
   const submitResult = useCallback(
     async (finalLength: number, accuracy: number) => {
@@ -119,6 +180,7 @@ export function RecallSprintGame({ bestScore }: { bestScore: number }) {
           accuracy,
           durationMs: memorizeMs,
           difficultyLevel: lengthToDifficultyLevel(finalLength),
+          settingsUsed: { paceMultiplier },
         });
         setResults({
           score: finalLength,
@@ -132,7 +194,7 @@ export function RecallSprintGame({ bestScore }: { bestScore: number }) {
         setSubPhase("results");
       }
     },
-    [memorizeMs, bestScore]
+    [memorizeMs, bestScore, paceMultiplier]
   );
 
   const advanceLadder = useCallback(() => {
@@ -150,11 +212,11 @@ export function RecallSprintGame({ bestScore }: { bestScore: number }) {
       setPairedNames({});
       setLength(nextLength);
       startTimeRef.current = performance.now();
-      setRemainingMs(memorizeMsForLength(nextLength));
+      setRemainingMs(memorizeMsForLength(nextLength, paceMultiplier));
       setAdvancing(false);
       setSubPhase("memorize");
     }, 700);
-  }, [length, selectedMode]);
+  }, [length, selectedMode, paceMultiplier]);
 
   const resolveAttempt = useCallback(
     (correct: number, total: number) => {
@@ -177,14 +239,14 @@ export function RecallSprintGame({ bestScore }: { bestScore: number }) {
     if (subPhase !== "memorize") return;
     const interval = setInterval(() => {
       const elapsed = performance.now() - startTimeRef.current;
-      const remaining = memorizeMsForLength(length) - elapsed;
+      const remaining = memorizeMsForLength(length, paceMultiplier) - elapsed;
       setRemainingMs(Math.max(0, remaining));
       if (remaining <= 0) {
         setSubPhase("transition");
       }
     }, 100);
     return () => clearInterval(interval);
-  }, [subPhase, length]);
+  }, [subPhase, length, paceMultiplier]);
 
   useEffect(() => {
     if (subPhase !== "transition") return;
@@ -193,7 +255,7 @@ export function RecallSprintGame({ bestScore }: { bestScore: number }) {
   }, [subPhase]);
 
   function startRound() {
-    const startLength = startingLengthForTier(selectedTier);
+    const startLength = startingLengthForTier(selectedTier, selectedMode);
     const seq = generateSequence(selectedMode, startLength);
     setLength(startLength);
     lastClearedRef.current = 0;
@@ -206,7 +268,7 @@ export function RecallSprintGame({ bestScore }: { bestScore: number }) {
     setPairedNames({});
     setResults(null);
     startTimeRef.current = performance.now();
-    setRemainingMs(memorizeMsForLength(startLength));
+    setRemainingMs(memorizeMsForLength(startLength, paceMultiplier));
     roundActiveRef.current = true;
     finishingRef.current = false;
     setSubPhase("memorize");
@@ -250,8 +312,9 @@ export function RecallSprintGame({ bestScore }: { bestScore: number }) {
         gameId: "recall_sprint",
         score: lastClearedRef.current,
         accuracy: 1,
-        durationMs: memorizeMsForLength(lastClearedRef.current),
+        durationMs: memorizeMsForLength(lastClearedRef.current, paceMultiplier),
         difficultyLevel: lengthToDifficultyLevel(lastClearedRef.current),
+        settingsUsed: { paceMultiplier },
       });
     }
     router.push("/dashboard");
@@ -333,11 +396,23 @@ export function RecallSprintGame({ bestScore }: { bestScore: number }) {
                       border: isSelected ? `1px solid ${ACCENT}` : "1px solid transparent",
                     }}
                   >
-                    {label} · {startingLengthForTier(i)}
+                    {label} · {startingLengthForTier(i, selectedMode)}
                   </button>
                 );
               })}
             </div>
+            <GameSettingPicker
+              label="Pace"
+              options={PACE_MULTIPLIERS}
+              selected={paceMultiplier}
+              onSelect={(m) => {
+                setPaceMultiplier(m);
+                savePersistedNumber("recall-sprint:paceMultiplier", m);
+              }}
+              accentColorVar={ACCENT}
+              accentTextColor={ACCENT_TEXT}
+              formatOption={paceLabelFor}
+            />
           </div>
           <button
             type="button"
@@ -416,26 +491,61 @@ export function RecallSprintGame({ bestScore }: { bestScore: number }) {
             </div>
           </div>
           <div className="px-6 pb-7">
-            <div className="grid grid-cols-4 gap-2.5">
-              {palette.map((item, i) => (
+            {selectedMode === "numbers" ? (
+              // Same 3-column calculator layout as Quick Fire's keypad (1-9, then ⌫/0/blank on
+              // the last row) so digit entry feels identical across both games.
+              <div className="grid grid-cols-3 gap-2.5">
+                {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => tapItem(d)}
+                    className="rounded-xl bg-surface-raised py-4.5 text-center text-xl font-bold text-text transition-transform active:scale-90"
+                  >
+                    {d}
+                  </button>
+                ))}
                 <button
-                  key={i}
                   type="button"
-                  onClick={() => tapItem(item)}
-                  className="flex items-center justify-center rounded-xl bg-surface-raised py-4 text-center text-base font-bold text-text transition-transform active:scale-90"
+                  onClick={backspace}
+                  className="rounded-xl py-4.5 text-center text-xl font-bold transition-transform active:scale-95"
+                  style={{ background: "var(--color-surface-raised)", color: "var(--color-text)" }}
                 >
-                  {item}
+                  ⌫
                 </button>
-              ))}
-              <button
-                type="button"
-                onClick={backspace}
-                className="col-span-2 flex items-center justify-center rounded-xl py-4 text-center text-base font-bold transition-transform active:scale-95"
-                style={{ background: "var(--color-surface-raised)", color: "var(--color-text)" }}
-              >
-                ⌫ Undo
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => tapItem("0")}
+                  className="rounded-xl bg-surface-raised py-4.5 text-center text-xl font-bold text-text transition-transform active:scale-90"
+                >
+                  0
+                </button>
+                <div />
+              </div>
+            ) : selectedMode === "cards" ? (
+              <CardPalette onPick={tapItem} onBackspace={backspace} />
+            ) : (
+              <div className="grid grid-cols-4 gap-2.5">
+                {palette.map((item, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => tapItem(item)}
+                    className="flex items-center justify-center rounded-xl bg-surface-raised py-4 text-center text-base font-bold text-text transition-transform active:scale-90"
+                  >
+                    {item}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={backspace}
+                  className="col-span-2 flex items-center justify-center rounded-xl py-4 text-center text-base font-bold transition-transform active:scale-95"
+                  style={{ background: "var(--color-surface-raised)", color: "var(--color-text)" }}
+                >
+                  ⌫ Undo
+                </button>
+              </div>
+            )}
           </div>
           {advancing && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-bg/70">

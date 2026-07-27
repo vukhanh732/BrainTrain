@@ -24,8 +24,19 @@ export const MODES: { id: Mode; label: string }[] = [
 export const TIER_LABELS = ["Warm Up", "Easy", "Medium", "Hard", "Expert"] as const;
 const TIER_STARTING_LENGTHS = [6, 9, 12, 15, 18];
 
-export function startingLengthForTier(tierIndex: number): number {
-  return TIER_STARTING_LENGTHS[Math.max(0, Math.min(TIER_STARTING_LENGTHS.length - 1, tierIndex))];
+/** Numbers are a single familiar digit per item, but a card is a compound rank+suit symbol out of
+ * 52 possibilities, and images/names carry similar compound identity — all three take real
+ * encoding effort per item, so they start a few rungs lower than numbers at the same tier. */
+const MODE_LENGTH_OFFSET: Record<Mode, number> = {
+  numbers: 0,
+  cards: -2,
+  images: -2,
+  names: -2,
+};
+
+export function startingLengthForTier(tierIndex: number, mode: Mode = "numbers"): number {
+  const base = TIER_STARTING_LENGTHS[Math.max(0, Math.min(TIER_STARTING_LENGTHS.length - 1, tierIndex))];
+  return Math.max(3, base + MODE_LENGTH_OFFSET[mode]);
 }
 
 /** Numbers, Cards, and Images are order-recall: reproduce the exact sequence. Names & Faces is
@@ -52,8 +63,15 @@ export const NAME_POOL = [
   "Daniel", "Grace", "Henry", "Chloe", "Sebastian", "Zoe", "Jack", "Layla", "Owen", "Nora", "Leo",
 ];
 
-export function memorizeMsForLength(length: number): number {
-  return length * MS_PER_ITEM + BASE_MEMORIZE_MS;
+/** Recall Sprint has no fixed round duration to customize (it's a ladder that runs until you
+ * fail) — its customization knob is pace instead: how much memorize time each item gets.
+ * Standard (1x) is the default; Relaxed/Brisk scale it up/down. */
+export const PACE_LABELS = ["Relaxed", "Standard", "Brisk"] as const;
+export const PACE_MULTIPLIERS = [1.3, 1, 0.75] as const;
+export const DEFAULT_PACE_MULTIPLIER = 1;
+
+export function memorizeMsForLength(length: number, paceMultiplier: number = DEFAULT_PACE_MULTIPLIER): number {
+  return Math.round((length * MS_PER_ITEM + BASE_MEMORIZE_MS) * paceMultiplier);
 }
 
 /** Maps the ladder's raw length (unbounded, grows every round) into the shared 1-5 difficulty

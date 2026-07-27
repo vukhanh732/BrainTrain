@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  generateProblem,
-  nextRoundLevel,
-  perProblemMs,
-  STREAK_DOWN_THRESHOLD,
-  STREAK_UP_THRESHOLD,
-} from "./config";
+import { generateProblem, perProblemMs, pointsForAnswer } from "./config";
 
 function digitsOf(n: number): number {
   return Math.abs(n).toString().length;
@@ -36,21 +30,28 @@ describe("generateProblem", () => {
     }
   });
 
-  it("restricts mixed-mode operators by level", () => {
-    for (let i = 0; i < 100; i++) {
-      expect(["+", "-"]).toContain(generateProblem("mixed", 1, Math.random).op);
-    }
-    for (let i = 0; i < 100; i++) {
-      expect(["+", "-", "×"]).toContain(generateProblem("mixed", 3, Math.random).op);
+  it("draws from all four operators in mixed mode at every level", () => {
+    for (const level of [1, 3, 5]) {
+      const seen = new Set<string>();
+      for (let i = 0; i < 300; i++) {
+        seen.add(generateProblem("mixed", level, Math.random).op);
+      }
+      expect(seen).toEqual(new Set(["+", "-", "×", "÷"]));
     }
   });
 
-  it("only introduces division in mixed mode at the top level", () => {
-    let sawDivision = false;
-    for (let i = 0; i < 200; i++) {
-      if (generateProblem("mixed", 4, Math.random).op === "÷") sawDivision = true;
+  it("keeps mixed-mode multiplication/division single-digit at Warm Up", () => {
+    for (let i = 0; i < 300; i++) {
+      const p = generateProblem("mixed", 1, Math.random);
+      if (p.op === "×") {
+        expect(digitsOf(p.a)).toBe(1);
+        expect(digitsOf(p.b)).toBe(1);
+      }
+      if (p.op === "÷") {
+        expect(digitsOf(p.b)).toBe(1);
+        expect(digitsOf(p.answer)).toBe(1);
+      }
     }
-    expect(sawDivision).toBe(false);
   });
 
   it("dedicated modes always use that operator regardless of level", () => {
@@ -102,25 +103,6 @@ describe("generateProblem", () => {
   });
 });
 
-describe("nextRoundLevel", () => {
-  it("levels up after a correct streak hits the threshold", () => {
-    expect(nextRoundLevel(2, STREAK_UP_THRESHOLD, 0)).toBe(3);
-  });
-
-  it("levels down after a wrong streak hits the threshold", () => {
-    expect(nextRoundLevel(3, 0, STREAK_DOWN_THRESHOLD)).toBe(2);
-  });
-
-  it("holds level when neither streak is at a threshold", () => {
-    expect(nextRoundLevel(3, 1, 1)).toBe(3);
-  });
-
-  it("clamps at the max and min levels", () => {
-    expect(nextRoundLevel(5, STREAK_UP_THRESHOLD, 0)).toBe(5);
-    expect(nextRoundLevel(1, 0, STREAK_DOWN_THRESHOLD)).toBe(1);
-  });
-});
-
 describe("perProblemMs", () => {
   it("shrinks as difficulty level increases", () => {
     const windows = [1, 2, 3, 4, 5].map(perProblemMs);
@@ -130,7 +112,27 @@ describe("perProblemMs", () => {
   });
 
   it("stays within the designed bounds", () => {
-    expect(perProblemMs(1)).toBe(7000);
-    expect(perProblemMs(5)).toBe(3000);
+    expect(perProblemMs(1)).toBe(18000);
+    expect(perProblemMs(5)).toBe(8000);
+  });
+});
+
+describe("pointsForAnswer", () => {
+  it("awards maximum points for an instant answer", () => {
+    expect(pointsForAnswer(10000, 10000)).toBe(150);
+  });
+
+  it("awards only the floor for an answer right at the buzzer", () => {
+    expect(pointsForAnswer(0, 10000)).toBe(50);
+  });
+
+  it("scores faster answers higher than slower ones", () => {
+    const fast = pointsForAnswer(9000, 10000);
+    const slow = pointsForAnswer(1000, 10000);
+    expect(fast).toBeGreaterThan(slow);
+  });
+
+  it("clamps to the floor even if called with a negative remaining time", () => {
+    expect(pointsForAnswer(-500, 10000)).toBe(50);
   });
 });

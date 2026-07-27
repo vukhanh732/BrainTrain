@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  BASE_ELO_GAIN,
-  ELO_TIERS,
-  eloDeltaForSession,
-  getEloRank,
-  MAX_SESSION_LOSS,
-  PASS_THRESHOLD,
-} from "./elo";
+import { BASE_ELO_GAIN, ELO_TIERS, eloDeltaForSession, getEloRank, PASS_THRESHOLD } from "./elo";
 
 describe("getEloRank", () => {
   it("places elo 0 at Iron IV", () => {
@@ -74,44 +67,55 @@ describe("getEloRank", () => {
 });
 
 describe("eloDeltaForSession", () => {
-  it("awards the full base gain for a perfect session at Iron (tier index 0)", () => {
-    expect(eloDeltaForSession(1000, 0)).toBe(BASE_ELO_GAIN);
+  it("awards the full base gain for a perfect session at max difficulty at Iron (tier index 0)", () => {
+    expect(eloDeltaForSession(1, 5, 0)).toBe(Math.round(BASE_ELO_GAIN * 1.8));
   });
 
   it("awards a much smaller gain for the same perfect session at Challenger", () => {
-    const gainAtIron = eloDeltaForSession(1000, 0);
-    const gainAtChallenger = eloDeltaForSession(1000, 4000);
+    const gainAtIron = eloDeltaForSession(1, 5, 0);
+    const gainAtChallenger = eloDeltaForSession(1, 5, 4000);
     expect(gainAtChallenger).toBeLessThan(gainAtIron);
     expect(gainAtChallenger).toBeGreaterThan(0);
   });
 
   it("shrinks monotonically as current elo climbs through tiers", () => {
-    const gains = [0, 100, 450, 1000, 1900, 2600, 3600].map((elo) => eloDeltaForSession(1000, elo));
+    const gains = [0, 100, 450, 1000, 1900, 2600, 3600].map((elo) => eloDeltaForSession(1, 5, elo));
     for (let i = 1; i < gains.length; i++) {
       expect(gains[i]).toBeLessThanOrEqual(gains[i - 1]);
     }
   });
 
+  it("awards more Elo for the same perfect accuracy at a higher difficulty", () => {
+    const warmUp = eloDeltaForSession(1, 1, 0);
+    const expert = eloDeltaForSession(1, 5, 0);
+    expect(expert).toBeGreaterThan(warmUp);
+  });
+
+  it("costs more Elo for the same failing accuracy at a higher difficulty", () => {
+    const warmUp = eloDeltaForSession(0, 1, 500);
+    const expert = eloDeltaForSession(0, 5, 500);
+    expect(expert).toBeLessThan(warmUp);
+  });
+
   it("costs elo below the pass threshold", () => {
-    const delta = eloDeltaForSession(0, 500);
+    const delta = eloDeltaForSession(0, 3, 500);
     expect(delta).toBeLessThan(0);
-    expect(delta).toBe(-MAX_SESSION_LOSS);
   });
 
   it("costs less elo the closer performance is to the pass threshold", () => {
-    const worseLoss = eloDeltaForSession(0, 500);
-    const betterLoss = eloDeltaForSession(PASS_THRESHOLD * 1000 * 0.5, 500);
+    const worseLoss = eloDeltaForSession(0, 3, 500);
+    const betterLoss = eloDeltaForSession(PASS_THRESHOLD * 0.5, 3, 500);
     expect(betterLoss).toBeGreaterThan(worseLoss);
     expect(betterLoss).toBeLessThan(0);
   });
 
   it("always gains at least 1 point once performance clears the pass threshold", () => {
-    const delta = eloDeltaForSession(PASS_THRESHOLD * 1000, 500);
+    const delta = eloDeltaForSession(PASS_THRESHOLD, 3, 500);
     expect(delta).toBeGreaterThanOrEqual(1);
   });
 
   it("never lets elo go negative when clamped by the caller", () => {
-    const delta = eloDeltaForSession(0, 0);
+    const delta = eloDeltaForSession(0, 1, 0);
     expect(Math.max(0, 0 + delta)).toBeGreaterThanOrEqual(0);
   });
 });

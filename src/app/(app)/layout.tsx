@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/(auth)/actions";
 import { AmbientBackground } from "@/components/ambient-background";
 import { Logo } from "@/components/logo-mark";
+import { CoffeeLink } from "@/components/coffee-link";
 
 const APP_BLOBS = [
   { colorVar: "var(--color-maths)", sizeClass: "h-85 w-85", positionClass: "-right-20 -top-24", opacityClass: "opacity-15", durationS: 16 },
@@ -55,6 +56,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Link href="/dashboard" className="text-[13.5px] font-bold text-text">
             Dashboard
           </Link>
+          <Link href="/insights" className="text-[13.5px] font-semibold text-text-dim transition-colors hover:text-text">
+            Insights
+          </Link>
+          <Link href="/settings" className="text-[13.5px] font-semibold text-text-dim transition-colors hover:text-text">
+            Settings
+          </Link>
+          <CoffeeLink />
           <form action={signOut}>
             <button
               type="submit"
