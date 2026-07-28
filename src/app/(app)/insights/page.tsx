@@ -121,7 +121,7 @@ export default async function InsightsPage() {
           <div className="mb-4 text-[17px] font-extrabold text-text">What to work on</div>
           {suggestions.length === 0 ? (
             <p className="text-xs text-text-dim">
-              Nothing stands out yet — keep playing across all 5 games for suggestions to appear.
+              Nothing stands out yet — keep playing across the games for suggestions to appear.
             </p>
           ) : (
             <ul className="flex flex-col gap-3">

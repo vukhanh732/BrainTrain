@@ -76,7 +76,7 @@ export default async function LandingPage() {
       <div className="relative mx-auto flex max-w-[1280px] flex-col items-center gap-14 px-8 py-16 lg:flex-row lg:py-24">
         <div className="relative z-10 max-w-[600px] flex-1">
           <div className="mb-5.5 inline-flex items-center gap-2 rounded-full border border-memory/40 bg-memory/15 px-3.5 py-1.5 text-xs font-bold text-memory">
-            <span className="h-1.5 w-1.5 rounded-full bg-memory" />5 GAMES · FREE FOREVER
+            <span className="h-1.5 w-1.5 rounded-full bg-memory" />FREE FOREVER · NO CATCH
           </div>
           <h1 className="mb-5 font-display text-[clamp(38px,5.2vw,60px)] font-bold leading-[1.08] text-text">
             Train your brain.
@@ -84,7 +84,7 @@ export default async function LandingPage() {
             Actually enjoy it.
           </h1>
           <p className="mb-8 max-w-[480px] text-[17px] leading-relaxed text-text-dim">
-            Five fast, gamified games for math, memory, focus, patterns, and reaction time. Every
+            Fast, gamified games for math, memory, focus, patterns, and reaction time. Every
             game, every feature, free forever — no trial, no paywall, no catch.
           </p>
           <div className="flex flex-wrap gap-3.5">
@@ -108,7 +108,7 @@ export default async function LandingPage() {
         <div className="mb-12 text-center">
           <div className="mb-3 text-xs font-bold tracking-wide text-memory">FREE FOREVER</div>
           <h2 className="mb-3 font-display text-4xl font-semibold text-text">
-            All 5 games. Zero cost. No catch.
+            All games. Zero cost. No catch.
           </h2>
           <p className="mx-auto max-w-[520px] text-[15px] text-text-dim">
             No trial, no ad walls, no paywalled games — ever. Nothing to unlock.
@@ -186,7 +186,7 @@ export default async function LandingPage() {
       <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] px-8 py-8">
         <Logo size={22} textClassName="text-base text-text-dim" />
         <div className="flex items-center gap-4">
-          <div className="text-[13px] text-text-faint">© 2026 Brain Trainer. Five games, free forever.</div>
+          <div className="text-[13px] text-text-faint">© 2026 Brain Trainer. Free forever, no catch.</div>
           <CoffeeLink />
         </div>
       </div>

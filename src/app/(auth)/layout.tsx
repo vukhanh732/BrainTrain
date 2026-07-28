@@ -19,7 +19,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <br />A sharper you.
           </div>
           <p className="mb-8 text-[15px] leading-relaxed text-text-dim">
-            Math, memory, focus, patterns, and reaction — all five games, free forever.
+            Math, memory, focus, patterns, and reaction — free forever.
           </p>
           <div className="flex gap-2.5">
             {DOT_COLORS.map((color) => (
