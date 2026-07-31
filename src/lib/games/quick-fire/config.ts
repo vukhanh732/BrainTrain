@@ -43,6 +43,13 @@ export const MODES: { id: Mode; label: string }[] = [
   { id: "squares", label: "Squares" },
 ];
 
+export type MixedOperator = "+" | "-" | "×" | "÷";
+export type OperatorLevels = Record<MixedOperator, number>;
+
+/** Default tier ("Easy") for each operator the first time a player opens Mixed mode, or when
+ * nothing is saved in localStorage yet. */
+export const DEFAULT_OPERATOR_LEVEL = 2;
+
 export interface Problem {
   a: number;
   b: number;
@@ -88,20 +95,34 @@ export function generateProblem(mode: Mode, level: number, rng: () => number = M
       return generateDivision(level, rng);
     case "squares":
       return generateSquare(level, rng);
-    case "mixed": {
-      const op = MIXED_OPERATORS[Math.floor(rng() * MIXED_OPERATORS.length)];
-      switch (op) {
-        case "+":
-          return generateAddition(level, rng);
-        case "-":
-          return generateSubtraction(level, rng);
-        case "×":
-          return generateMultiplication(level, rng);
-        default:
-          return generateDivision(level, rng);
-      }
-    }
+    case "mixed":
+      return generateMixedProblem({ "+": level, "-": level, "×": level, "÷": level }, rng);
   }
+}
+
+/** Like generateProblem's "mixed" case, but each operator draws from its own difficulty level
+ * instead of one shared level — lets a player stay at Medium for +/- while staying at Easy for
+ * ×/÷, say. */
+export function generateMixedProblem(levels: OperatorLevels, rng: () => number = Math.random): Problem {
+  const op = MIXED_OPERATORS[Math.floor(rng() * MIXED_OPERATORS.length)];
+  const level = levels[op];
+  switch (op) {
+    case "+":
+      return generateAddition(level, rng);
+    case "-":
+      return generateSubtraction(level, rng);
+    case "×":
+      return generateMultiplication(level, rng);
+    default:
+      return generateDivision(level, rng);
+  }
+}
+
+/** Collapses four independent operator levels into the single difficulty number recorded for
+ * Elo/best-score tracking on a Mixed-mode round. */
+export function averageOperatorLevel(levels: OperatorLevels): number {
+  const values = Object.values(levels);
+  return Math.round(values.reduce((sum, v) => sum + v, 0) / values.length);
 }
 
 function generateAddition(level: number, rng: () => number): Problem {

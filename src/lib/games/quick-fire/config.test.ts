@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateProblem, perProblemMs, pointsForAnswer } from "./config";
+import { averageOperatorLevel, generateMixedProblem, generateProblem, perProblemMs, pointsForAnswer } from "./config";
 
 function digitsOf(n: number): number {
   return Math.abs(n).toString().length;
@@ -100,6 +100,64 @@ describe("generateProblem", () => {
     const hard = generateProblem("squares", 5, Math.random);
     expect(hard.a).toBeGreaterThanOrEqual(100);
     expect(hard.a).toBeLessThanOrEqual(150);
+  });
+});
+
+describe("generateMixedProblem", () => {
+  it("produces a correct answer for every operator", () => {
+    const levels = { "+": 3, "-": 3, "×": 3, "÷": 3 };
+    for (let i = 0; i < 200; i++) {
+      const p = generateMixedProblem(levels, Math.random);
+      switch (p.op) {
+        case "+":
+          expect(p.answer).toBe(p.a + p.b);
+          break;
+        case "-":
+          expect(p.answer).toBe(p.a - p.b);
+          expect(p.answer).toBeGreaterThanOrEqual(0);
+          break;
+        case "×":
+          expect(p.answer).toBe(p.a * p.b);
+          break;
+        case "÷":
+          expect(p.a % p.b).toBe(0);
+          expect(p.answer).toBe(p.a / p.b);
+          break;
+      }
+    }
+  });
+
+  it("draws from all four operators", () => {
+    const levels = { "+": 2, "-": 2, "×": 2, "÷": 2 };
+    const seen = new Set<string>();
+    for (let i = 0; i < 300; i++) {
+      seen.add(generateMixedProblem(levels, Math.random).op);
+    }
+    expect(seen).toEqual(new Set(["+", "-", "×", "÷"]));
+  });
+
+  it("applies each operator's own level independently within the same run", () => {
+    const levels = { "+": 5, "-": 1, "×": 1, "÷": 1 };
+    for (let i = 0; i < 300; i++) {
+      const p = generateMixedProblem(levels, Math.random);
+      if (p.op === "+") {
+        expect(digitsOf(p.a)).toBe(5);
+      }
+      if (p.op === "×") {
+        expect(digitsOf(p.a)).toBe(1);
+        expect(digitsOf(p.b)).toBe(1);
+      }
+    }
+  });
+});
+
+describe("averageOperatorLevel", () => {
+  it("rounds the mean of the four operator levels", () => {
+    expect(averageOperatorLevel({ "+": 2, "-": 2, "×": 2, "÷": 2 })).toBe(2);
+    expect(averageOperatorLevel({ "+": 5, "-": 1, "×": 1, "÷": 1 })).toBe(2);
+    expect(averageOperatorLevel({ "+": 5, "-": 5, "×": 1, "÷": 1 })).toBe(3);
+    expect(averageOperatorLevel({ "+": 4, "-": 4, "×": 4, "÷": 5 })).toBe(4);
+    expect(averageOperatorLevel({ "+": 4, "-": 4, "×": 5, "÷": 5 })).toBe(5);
   });
 });
 
