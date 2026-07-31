@@ -13,6 +13,7 @@ import {
   generateMixedProblem,
   generateProblem,
   MAX_ENTRY_LENGTH,
+  MIXED_OPERATORS,
   MODES,
   perProblemMs,
   pointsForAnswer,
@@ -40,7 +41,6 @@ interface ResultsData {
 const ACCENT = "var(--color-maths)";
 const ACCENT_TEXT = "#241000";
 const TIER_LEVELS = [1, 2, 3, 4, 5] as const;
-const MIXED_OPERATOR_ORDER: MixedOperator[] = ["+", "-", "×", "÷"];
 const OPERATOR_STORAGE_KEYS: Record<MixedOperator, string> = {
   "+": "quick-fire:opLevel:add",
   "-": "quick-fire:opLevel:sub",
@@ -62,10 +62,10 @@ export function QuickFireGame({
   const [roundDurationMs, setRoundDurationMs] = useState(ROUND_DURATION_MS);
   const [startingLives, setStartingLives] = useState(STARTING_LIVES);
   const [operatorLevels, setOperatorLevels] = useState<OperatorLevels>({
-    "+": DEFAULT_OPERATOR_LEVEL,
-    "-": DEFAULT_OPERATOR_LEVEL,
-    "×": DEFAULT_OPERATOR_LEVEL,
-    "÷": DEFAULT_OPERATOR_LEVEL,
+    "+": Math.max(DEFAULT_OPERATOR_LEVEL, initialDifficultyLevel),
+    "-": Math.max(DEFAULT_OPERATOR_LEVEL, initialDifficultyLevel),
+    "×": Math.max(DEFAULT_OPERATOR_LEVEL, initialDifficultyLevel),
+    "÷": Math.max(DEFAULT_OPERATOR_LEVEL, initialDifficultyLevel),
   });
   const [problem, setProblem] = useState<Problem | null>(null);
   const [entry, setEntry] = useState("");
@@ -101,12 +101,14 @@ export function QuickFireGame({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRoundDurationMs(loadPersistedNumber("quick-fire:roundDurationMs", ROUND_DURATION_MS));
     setStartingLives(loadPersistedNumber("quick-fire:startingLives", STARTING_LIVES));
+    const operatorLevelSeed = Math.max(DEFAULT_OPERATOR_LEVEL, initialDifficultyLevel);
     setOperatorLevels({
-      "+": loadPersistedNumber(OPERATOR_STORAGE_KEYS["+"], DEFAULT_OPERATOR_LEVEL),
-      "-": loadPersistedNumber(OPERATOR_STORAGE_KEYS["-"], DEFAULT_OPERATOR_LEVEL),
-      "×": loadPersistedNumber(OPERATOR_STORAGE_KEYS["×"], DEFAULT_OPERATOR_LEVEL),
-      "÷": loadPersistedNumber(OPERATOR_STORAGE_KEYS["÷"], DEFAULT_OPERATOR_LEVEL),
+      "+": loadPersistedNumber(OPERATOR_STORAGE_KEYS["+"], operatorLevelSeed),
+      "-": loadPersistedNumber(OPERATOR_STORAGE_KEYS["-"], operatorLevelSeed),
+      "×": loadPersistedNumber(OPERATOR_STORAGE_KEYS["×"], operatorLevelSeed),
+      "÷": loadPersistedNumber(OPERATOR_STORAGE_KEYS["÷"], operatorLevelSeed),
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const triggerFeedback = useCallback((kind: "correct" | "wrong", points?: number) => {
@@ -338,7 +340,7 @@ export function QuickFireGame({
             </div>
             {selectedMode === "mixed" ? (
               <div className="mt-1 flex flex-wrap justify-center gap-4">
-                {MIXED_OPERATOR_ORDER.map((op) => (
+                {MIXED_OPERATORS.map((op) => (
                   <GameSettingPicker
                     key={op}
                     label={op}

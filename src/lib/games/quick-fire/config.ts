@@ -60,7 +60,7 @@ export interface Problem {
 /** Mixed mode draws all four operators at every tier — multiplication/division at Warm Up is
  * still easy because MUL_A_DIGITS/MUL_B_DIGITS keep those operands single-digit at level 1; the
  * per-operator digit tables are what actually control difficulty, not which operators appear. */
-const MIXED_OPERATORS: MixedOperator[] = ["+", "-", "×", "÷"];
+export const MIXED_OPERATORS: MixedOperator[] = ["+", "-", "×", "÷"];
 
 /** Operand digit-count per level for +/− — a real jump each tier (1 digit → up to 5), not just
  * bigger numbers within the same digit range. */
@@ -122,7 +122,7 @@ export function generateMixedProblem(levels: OperatorLevels, rng: () => number =
  * Elo/best-score tracking on a Mixed-mode round. */
 export function averageOperatorLevel(levels: OperatorLevels): number {
   const values = Object.values(levels);
-  return Math.round(values.reduce((sum, v) => sum + v, 0) / values.length);
+  return clampLevel(Math.round(values.reduce((sum, v) => sum + v, 0) / values.length));
 }
 
 function generateAddition(level: number, rng: () => number): Problem {

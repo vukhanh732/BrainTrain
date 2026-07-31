@@ -159,6 +159,12 @@ describe("averageOperatorLevel", () => {
     expect(averageOperatorLevel({ "+": 4, "-": 4, "×": 4, "÷": 5 })).toBe(4);
     expect(averageOperatorLevel({ "+": 4, "-": 4, "×": 5, "÷": 5 })).toBe(5);
   });
+
+  it("clamps the result to the valid difficulty range even with corrupted/out-of-range input", () => {
+    expect(averageOperatorLevel({ "+": 12, "-": 12, "×": 12, "÷": 12 })).toBe(5);
+    expect(averageOperatorLevel({ "+": 0, "-": 0, "×": 0, "÷": 0 })).toBe(1);
+    expect(averageOperatorLevel({ "+": -5, "-": -5, "×": -5, "÷": -5 })).toBe(1);
+  });
 });
 
 describe("perProblemMs", () => {
