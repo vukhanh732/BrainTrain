@@ -8,6 +8,9 @@ import { GameSettingPicker } from "@/components/game-setting-picker";
 import { recordGameSession } from "@/lib/game-session";
 import { loadPersistedNumber, savePersistedNumber } from "@/lib/persisted-setting";
 import {
+  averageOperatorLevel,
+  DEFAULT_OPERATOR_LEVEL,
+  generateMixedProblem,
   generateProblem,
   MAX_ENTRY_LENGTH,
   MODES,
@@ -19,6 +22,8 @@ import {
   STARTING_LIVES_OPTIONS,
   TIER_LABELS,
   type Mode,
+  type MixedOperator,
+  type OperatorLevels,
   type Problem,
 } from "@/lib/games/quick-fire/config";
 
@@ -34,6 +39,14 @@ interface ResultsData {
 
 const ACCENT = "var(--color-maths)";
 const ACCENT_TEXT = "#241000";
+const TIER_LEVELS = [1, 2, 3, 4, 5] as const;
+const MIXED_OPERATOR_ORDER: MixedOperator[] = ["+", "-", "×", "÷"];
+const OPERATOR_STORAGE_KEYS: Record<MixedOperator, string> = {
+  "+": "quick-fire:opLevel:add",
+  "-": "quick-fire:opLevel:sub",
+  "×": "quick-fire:opLevel:mul",
+  "÷": "quick-fire:opLevel:div",
+};
 
 export function QuickFireGame({
   initialDifficultyLevel,
@@ -48,6 +61,12 @@ export function QuickFireGame({
   const [selectedMode, setSelectedMode] = useState<Mode>("mixed");
   const [roundDurationMs, setRoundDurationMs] = useState(ROUND_DURATION_MS);
   const [startingLives, setStartingLives] = useState(STARTING_LIVES);
+  const [operatorLevels, setOperatorLevels] = useState<OperatorLevels>({
+    "+": DEFAULT_OPERATOR_LEVEL,
+    "-": DEFAULT_OPERATOR_LEVEL,
+    "×": DEFAULT_OPERATOR_LEVEL,
+    "÷": DEFAULT_OPERATOR_LEVEL,
+  });
   const [problem, setProblem] = useState<Problem | null>(null);
   const [entry, setEntry] = useState("");
   const [lives, setLives] = useState(STARTING_LIVES);
@@ -68,6 +87,7 @@ export function QuickFireGame({
   const modeRef = useRef(selectedMode);
   const roundDurationMsRef = useRef(roundDurationMs);
   const startingLivesRef = useRef(startingLives);
+  const operatorLevelsRef = useRef(operatorLevels);
   const countsRef = useRef({ correct: 0, wrong: 0 });
   const scoreRef = useRef(0);
   const problemDeadlineRef = useRef(0);
@@ -81,6 +101,12 @@ export function QuickFireGame({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRoundDurationMs(loadPersistedNumber("quick-fire:roundDurationMs", ROUND_DURATION_MS));
     setStartingLives(loadPersistedNumber("quick-fire:startingLives", STARTING_LIVES));
+    setOperatorLevels({
+      "+": loadPersistedNumber(OPERATOR_STORAGE_KEYS["+"], DEFAULT_OPERATOR_LEVEL),
+      "-": loadPersistedNumber(OPERATOR_STORAGE_KEYS["-"], DEFAULT_OPERATOR_LEVEL),
+      "×": loadPersistedNumber(OPERATOR_STORAGE_KEYS["×"], DEFAULT_OPERATOR_LEVEL),
+      "÷": loadPersistedNumber(OPERATOR_STORAGE_KEYS["÷"], DEFAULT_OPERATOR_LEVEL),
+    });
   }, []);
 
   const triggerFeedback = useCallback((kind: "correct" | "wrong", points?: number) => {
@@ -116,6 +142,7 @@ export function QuickFireGame({
           mode: modeRef.current,
           roundDurationMs: roundDurationMsRef.current,
           startingLives: startingLivesRef.current,
+          ...(modeRef.current === "mixed" ? { operatorLevels: operatorLevelsRef.current } : {}),
         },
       });
       setResults({
@@ -132,13 +159,20 @@ export function QuickFireGame({
   }, []);
 
   const nextProblem = useCallback(() => {
-    const windowMs = perProblemMs(roundLevelRef.current);
+    const isMixed = modeRef.current === "mixed";
+    const generated = isMixed
+      ? generateMixedProblem(operatorLevelsRef.current)
+      : generateProblem(modeRef.current, roundLevelRef.current);
+    // Mixed problems each carry their own operator's level; generateMixedProblem never returns
+    // "²", so this narrowing is safe.
+    const level = isMixed ? operatorLevelsRef.current[generated.op as MixedOperator] : roundLevelRef.current;
+    const windowMs = perProblemMs(level);
     problemDeadlineRef.current = performance.now() + windowMs;
     problemWindowMsRef.current = windowMs;
     setProblemWindowMs(windowMs);
     setProblemRemainingMs(windowMs);
     setEntry("");
-    setProblem(generateProblem(modeRef.current, roundLevelRef.current));
+    setProblem(generated);
   }, []);
 
   const registerMiss = useCallback(() => {
@@ -175,8 +209,9 @@ export function QuickFireGame({
     countsRef.current = { correct: 0, wrong: 0 };
     scoreRef.current = 0;
     roundLevelRef.current = selectedLevel;
-    playedLevelRef.current = selectedLevel;
     modeRef.current = selectedMode;
+    operatorLevelsRef.current = operatorLevels;
+    playedLevelRef.current = selectedMode === "mixed" ? averageOperatorLevel(operatorLevels) : selectedLevel;
     roundDurationMsRef.current = roundDurationMs;
     startingLivesRef.current = startingLives;
     setScore(0);
@@ -301,26 +336,47 @@ export function QuickFireGame({
                 );
               })}
             </div>
-            <div className="mt-1 flex flex-wrap justify-center gap-1.5">
-              {TIER_LABELS.map((label, i) => {
-                const tierLevel = i + 1;
-                const isSelected = selectedLevel === tierLevel;
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => setSelectedLevel(tierLevel)}
-                    className="rounded-full px-3 py-1.5 text-[11px] font-bold transition-transform active:scale-95"
-                    style={{
-                      background: isSelected ? ACCENT : "var(--color-surface-raised)",
-                      color: isSelected ? ACCENT_TEXT : "var(--color-text-dim)",
+            {selectedMode === "mixed" ? (
+              <div className="mt-1 flex flex-wrap justify-center gap-4">
+                {MIXED_OPERATOR_ORDER.map((op) => (
+                  <GameSettingPicker
+                    key={op}
+                    label={op}
+                    options={TIER_LEVELS}
+                    selected={operatorLevels[op]}
+                    onSelect={(lvl) => {
+                      const next = { ...operatorLevels, [op]: lvl };
+                      setOperatorLevels(next);
+                      savePersistedNumber(OPERATOR_STORAGE_KEYS[op], lvl);
                     }}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
+                    accentColorVar={ACCENT}
+                    accentTextColor={ACCENT_TEXT}
+                    formatOption={(lvl) => TIER_LABELS[lvl - 1]}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="mt-1 flex flex-wrap justify-center gap-1.5">
+                {TIER_LABELS.map((label, i) => {
+                  const tierLevel = i + 1;
+                  const isSelected = selectedLevel === tierLevel;
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => setSelectedLevel(tierLevel)}
+                      className="rounded-full px-3 py-1.5 text-[11px] font-bold transition-transform active:scale-95"
+                      style={{
+                        background: isSelected ? ACCENT : "var(--color-surface-raised)",
+                        color: isSelected ? ACCENT_TEXT : "var(--color-text-dim)",
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <div className="mt-1 flex flex-wrap justify-center gap-4">
               <GameSettingPicker
                 label="Round length"
