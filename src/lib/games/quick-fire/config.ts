@@ -60,7 +60,7 @@ export interface Problem {
 /** Mixed mode draws all four operators at every tier — multiplication/division at Warm Up is
  * still easy because MUL_A_DIGITS/MUL_B_DIGITS keep those operands single-digit at level 1; the
  * per-operator digit tables are what actually control difficulty, not which operators appear. */
-const MIXED_OPERATORS: Operator[] = ["+", "-", "×", "÷"];
+const MIXED_OPERATORS: MixedOperator[] = ["+", "-", "×", "÷"];
 
 /** Operand digit-count per level for +/− — a real jump each tier (1 digit → up to 5), not just
  * bigger numbers within the same digit range. */
