@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { Spinner } from "@/components/spinner";
 import { updatePasswordAfterReset, type UpdatePasswordState } from "./actions";
 
 const initialState: UpdatePasswordState = { error: null };
@@ -50,7 +51,14 @@ export function UpdatePasswordForm() {
           disabled={pending || mismatch}
           className="mt-1 rounded-xl bg-maths py-[14px] text-center text-[15px] font-bold text-[#241000] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
         >
-          {pending ? "Saving…" : "Update password"}
+          {pending ? (
+            <span className="inline-flex items-center justify-center gap-2">
+              <Spinner size={16} />
+              Saving…
+            </span>
+          ) : (
+            "Update password"
+          )}
         </button>
       </form>
     </div>

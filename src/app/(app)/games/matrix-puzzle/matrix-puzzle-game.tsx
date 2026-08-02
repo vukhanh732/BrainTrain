@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GameShell } from "@/components/game-shell";
+import { Spinner } from "@/components/spinner";
 import { EloDeltaPill } from "@/components/elo-delta-pill";
 import { GameSettingPicker } from "@/components/game-setting-picker";
 import { recordGameSession } from "@/lib/game-session";
@@ -299,7 +300,8 @@ export function MatrixPuzzleGame({
       )}
 
       {submitting && phase === "play" && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/40 text-sm text-text">
+        <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/40 text-sm text-text">
+          <Spinner size={16} />
           Saving…
         </div>
       )}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { Spinner } from "@/components/spinner";
 import { requestPasswordReset, type AuthActionState } from "./actions";
 
 const initialState: AuthActionState = { error: null };
@@ -49,7 +50,14 @@ export function ResetPasswordForm() {
           disabled={pending}
           className="mt-1 rounded-xl bg-maths py-[14px] text-center text-[15px] font-bold text-[#241000] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
         >
-          {pending ? "Sending…" : "Send reset link"}
+          {pending ? (
+            <span className="inline-flex items-center justify-center gap-2">
+              <Spinner size={16} />
+              Sending…
+            </span>
+          ) : (
+            "Send reset link"
+          )}
         </button>
       </form>
 

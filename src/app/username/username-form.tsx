@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Spinner } from "@/components/spinner";
 import { setUsername, type SetUsernameState } from "@/lib/profile-actions";
 
 const initialState: SetUsernameState = { error: null };
@@ -36,7 +37,14 @@ export function UsernameForm() {
         disabled={pending}
         className="mt-1 rounded-xl bg-maths py-[14px] text-center text-[15px] font-bold text-[#241000] transition-transform hover:-translate-y-0.5 active:scale-95 disabled:opacity-60"
       >
-        {pending ? "Saving…" : "Continue"}
+        {pending ? (
+          <span className="inline-flex items-center justify-center gap-2">
+            <Spinner size={16} />
+            Saving…
+          </span>
+        ) : (
+          "Continue"
+        )}
       </button>
     </form>
   );

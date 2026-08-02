@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { Spinner } from "@/components/spinner";
 import {
   signInWithGoogle,
   signInWithPassword,
@@ -133,7 +134,16 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next: strin
           disabled={pending || confirmMismatch}
           className="mb-1 rounded-xl bg-maths py-[14px] text-center text-[15px] font-bold text-[#241000] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
         >
-          {pending ? "Please wait…" : isLogin ? "Log in" : "Create account"}
+          {pending ? (
+            <span className="inline-flex items-center justify-center gap-2">
+              <Spinner size={16} />
+              Please wait…
+            </span>
+          ) : isLogin ? (
+            "Log in"
+          ) : (
+            "Create account"
+          )}
         </button>
       </form>
 
