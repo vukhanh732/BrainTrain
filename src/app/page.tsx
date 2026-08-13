@@ -84,7 +84,7 @@ export default async function LandingPage() {
             Actually enjoy it.
           </h1>
           <p className="mb-8 max-w-[480px] text-[17px] leading-relaxed text-text-dim">
-            Fast, gamified games for math, memory, focus, patterns, and reaction time. Every
+            Fast, gamified games for maths, memory, focus, patterns, reaction time, and typing. Every
             game, every feature, free forever — no trial, no paywall, no catch.
           </p>
           <div className="flex flex-wrap gap-3.5">
@@ -115,7 +115,7 @@ export default async function LandingPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           {GAMES.map((game) => (
             <div key={game.id} className="flex flex-col items-start rounded-[18px] bg-surface p-5">
               <div

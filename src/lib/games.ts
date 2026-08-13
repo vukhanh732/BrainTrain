@@ -11,7 +11,7 @@ export interface GameDef {
   route: string | null;
 }
 
-/** Canonical registry of the 5 games — single source of truth for names/colors/routes. */
+/** Canonical game registry — single source of truth for names, colors, and routes. */
 export const GAMES: GameDef[] = [
   {
     id: "quick_fire",
@@ -57,6 +57,15 @@ export const GAMES: GameDef[] = [
     colorVar: "var(--color-reaction)",
     glyph: "●",
     route: "/games/go-no-go",
+  },
+  {
+    id: "typing_flow",
+    name: "Typing Flow",
+    category: "Typing",
+    tagline: "Build speed and accuracy in rhythm.",
+    colorVar: "var(--color-typing)",
+    glyph: "Aa",
+    route: "/games/typing-flow",
   },
 ];
 

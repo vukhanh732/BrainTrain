@@ -16,7 +16,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "Brain Trainer",
-  description: "Five fast, gamified games for math, memory, focus, patterns, and reaction time.",
+  description: "Six fast, gamified games for maths, memory, focus, patterns, reaction time, and typing.",
 };
 
 export default function RootLayout({

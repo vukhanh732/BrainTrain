@@ -4,8 +4,8 @@
 
 ![Dashboard](public/screenshots/dashboard.png)
 
-Gamified brain-training web app, free forever: 5 games (math, memory, focus, pattern
-recognition, reaction), a persistent Elo ranking system, streaks, per-game customization,
+Gamified brain-training web app, free forever: 6 games (maths, memory, focus, pattern
+recognition, reaction, typing), a persistent Elo ranking system, streaks, per-game customization,
 detailed insights, and a global/per-game leaderboard. No paid tier — an optional Buy Me a
 Coffee link is the only monetization.
 
@@ -13,7 +13,7 @@ Coffee link is the only monetization.
 
 ## What's here
 
-- **5 fully built games** — Mental Maths, Memory, Focus, Pattern Recognition, Reaction —
+- **6 fully built games** — Mental Maths, Memory, Focus, Pattern Recognition, Reaction, Typing —
   each with its own adaptive-difficulty tiers, per-game customization, and a results screen.
 - **Brain Elo** — a League-of-Legends-style ranked system (10 tiers, with divisions through
   Diamond) with a real stakes multiplier: gains shrink and losses grow the higher your tier,

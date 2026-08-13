@@ -91,7 +91,7 @@ export default function ShowcasePage() {
           A full-stack brain-training app, built solo end to end.
         </h1>
         <p className="mx-auto mb-8 max-w-[640px] text-[16px] leading-relaxed text-text-dim">
-          Five gamified cognitive-training games, a persistent Elo ranking system, adaptive
+          Six gamified cognitive-training games, a persistent Elo ranking system, adaptive
           difficulty, streaks, and a full analytics/insights engine — all running on Next.js
           and Supabase. This page is a quick technical tour; the README has full setup and
           testing instructions.
@@ -173,9 +173,9 @@ export default function ShowcasePage() {
 
       <div className="relative z-10 mx-auto max-w-[1100px] px-8 pb-16">
         <h2 className="mb-8 text-center font-display text-2xl font-semibold text-text">
-          The five games
+          The six games
         </h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           {GAMES.map((game) => (
             <div key={game.id} className="flex flex-col items-start rounded-[18px] bg-surface p-5">
               <div

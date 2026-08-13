@@ -14,6 +14,7 @@
   --color-focus: oklch(70% 0.17 290);
   --color-pattern: oklch(72% 0.18 350);
   --color-reaction: oklch(72% 0.14 230);
+  --color-typing: oklch(79% 0.13 205);
 
   --color-premium-from: #ffd76a;
   --color-premium-to: #ff9d4d;
@@ -44,6 +45,7 @@
   --color-focus: var(--color-focus);
   --color-pattern: var(--color-pattern);
   --color-reaction: var(--color-reaction);
+  --color-typing: var(--color-typing);
   --color-premium-from: var(--color-premium-from);
   --color-premium-to: var(--color-premium-to);
   --color-danger: var(--color-danger);
@@ -143,6 +145,21 @@ button:not(:disabled) {
 
 @media (prefers-reduced-motion: reduce) {
   .feedback-pop, .feedback-shake {
+    animation: none;
+  }
+}
+
+@keyframes typing-caret-blink {
+  0%, 45% { opacity: 1; }
+  55%, 100% { opacity: 0.2; }
+}
+
+.typing-caret {
+  animation: typing-caret-blink 1s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-caret {
     animation: none;
   }
 }

@@ -13,7 +13,8 @@ export type GameId =
   | "recall_sprint"
   | "stroop_test"
   | "matrix_puzzle"
-  | "go_no_go";
+  | "go_no_go"
+  | "typing_flow";
 
 export type SubscriptionStatus = "active" | "trialing" | "past_due" | "canceled";
 
